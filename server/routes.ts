@@ -467,3 +467,96 @@ router.post('/projects/import', requireAuth, async (req: AuthenticatedRequest, r
   const category = (ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : 'Custom') as ProjectSummary['category'];
   const unit: UnitSystem = srcProject.unit === 'm' ? 'm' : 'ft';
   const now = new Date().toISOString();
+  const projectId = makeId('proj');
+
+  const rawPages = Array.isArray(payload.pages) && payload.pages.length > 0 ? payload.pages : [
+    { id: 'default-page', name: 'Ground Floor', order: 0, width: 1400, height: 920, backgroundColor: '#FBF9F5' },
+  ];
+
+  const pageIdMap = new Map<string, string>();
+  const pages: FloorPlanPage[] = rawPages.slice(0, 20).map((p: Record<string, unknown>, idx: number) => {
+    const newId = makeId('page');
+    if (typeof p.id === 'string') pageIdMap.set(p.id, newId);
+    return {
+      id: newId,
+      projectId,
+      name: clampString(p.name, 50, `Floor ${idx + 1}`),
+      order: idx,
+      width: Math.max(600, Math.min(4000, Number(p.width) || 1400)),
+      height: Math.max(400, Math.min(3000, Number(p.height) || 920)),
+      backgroundColor: '#FBF9F5',
+      createdAt: now,
+    };
+  });
+
+  const rawLayers = Array.isArray(payload.layers) && payload.layers.length > 0 ? payload.layers : [
+    { id: 'l-rooms', kind: 'rooms', name: 'Rooms', visible: true, locked: false, opacity: 1, order: 0 },
+    { id: 'l-furniture', kind: 'furniture', name: 'Furniture', visible: true, locked: false, opacity: 1, order: 1 },
+    { id: 'l-walls', kind: 'walls', name: 'Walls', visible: true, locked: false, opacity: 1, order: 2 },
+    { id: 'l-windows', kind: 'windows', name: 'Windows', visible: true, locked: false, opacity: 1, order: 3 },
+    { id: 'l-doors', kind: 'doors', name: 'Doors', visible: true, locked: false, opacity: 1, order: 4 },
+    { id: 'l-annotations', kind: 'annotations', name: 'Annotations', visible: true, locked: false, opacity: 1, order: 5 },
+  ];
+
+  const layerIdMap = new Map<string, string>();
+  const layers: Layer[] = rawLayers.slice(0, 20).map((l: Record<string, unknown>, idx: number) => {
+    const newId = makeId('layer');
+    if (typeof l.id === 'string') layerIdMap.set(l.id, newId);
+    return {
+      id: newId,
+      projectId,
+      kind: (['rooms', 'walls', 'doors', 'windows', 'furniture', 'annotations'].includes(String(l.kind))
+        ? String(l.kind)
+        : 'annotations') as Layer['kind'],
+      name: clampString(l.name, 40, 'Layer'),
+      visible: l.visible !== false,
+      locked: l.locked === true,
+      opacity: typeof l.opacity === 'number' ? Math.max(0.1, Math.min(1, l.opacity)) : 1,
+      order: idx,
+    };
+  });
+
+  const remappedRaw = Array.isArray(payload.elements)
+    ? payload.elements.map((el: Record<string, unknown>) => ({
+        ...el,
+        id: makeId('el'),
+        pageId: pageIdMap.get(String(el.pageId)) ?? pages[0].id,
+        layerId: layerIdMap.get(String(el.layerId)) ?? layers[0].id,
+      }))
+    : [];
+
+  const elements = sanitizeElements(
+    remappedRaw,
+    projectId,
+    new Set(pages.map((p) => p.id)),
+    new Set(layers.map((l) => l.id)),
+    pages[0].id,
+    layers[0].id
+  );
+
+  const project: ProjectSummary = {
+    id: projectId,
+    ownerId: userId,
+    name,
+    description: clampString(srcProject.description, 240, 'Imported floor plan project.'),
+    category,
+    unit,
+    scale: clampString(srcProject.scale, 16, '1:100'),
+    gridSpacing: Math.max(5, Math.min(100, Number(srcProject.gridSpacing) || 20)),
+    defaultWallThickness: Math.max(4, Math.min(36, Number(srcProject.defaultWallThickness) || 10)),
+    pageCount: pages.length,
+    elementCount: elements.length,
+    totalAreaPx: computeTotalAreaPx(elements),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await Promise.all([
+    saveProjects([...getProjects(), project]),
+    savePages([...getPages(), ...pages]),
+    saveLayers([...getLayers(), ...layers]),
+    saveElements([...getElements(), ...elements]),
+  ]);
+
+  res.status(201).json({ project, pages, layers, elements });
+});

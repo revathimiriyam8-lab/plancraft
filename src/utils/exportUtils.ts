@@ -190,3 +190,67 @@ export async function exportAsPdf(options: ExportOptions) {
   let byteLength = 0;
 
   const pushStr = (s: string) => {
+    const b = encoder.encode(s);
+    chunks.push(b);
+    byteLength += b.length;
+  };
+  const pushBytes = (b: Uint8Array) => {
+    chunks.push(b);
+    byteLength += b.length;
+  };
+
+  pushStr('%PDF-1.4\n');
+
+  offsets.push(byteLength);
+  pushStr('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+  offsets.push(byteLength);
+  pushStr('2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n');
+
+  offsets.push(byteLength);
+  pushStr(
+    `3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /XObject << /Im0 4 0 R >> >> /MediaBox [0 0 ${pageW} ${pageH}] /Contents 5 0 R >>\nendobj\n`
+  );
+
+  offsets.push(byteLength);
+  pushStr(
+    `4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`
+  );
+  pushBytes(jpegBytes);
+  pushStr('\nendstream\nendobj\n');
+
+  const contentStream = `q\n${pageW} 0 0 ${pageH} 0 0 cm\n/Im0 Do\nQ\n`;
+  offsets.push(byteLength);
+  pushStr(
+    `5 0 obj\n<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`
+  );
+
+  const xrefOffset = byteLength;
+  pushStr(`xref\n0 ${offsets.length}\n`);
+  pushStr('0000000000 65535 f \n');
+  for (let i = 1; i < offsets.length; i++) {
+    pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+  }
+  pushStr(`trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+  const blob = new Blob(chunks as BlobPart[], { type: 'application/pdf' });
+  triggerDownload(blob, `${safeFileSlug(options.project.name)}_${safeFileSlug(options.page.name)}.pdf`);
+}
+
+export function exportAsJson(data: {
+  project: ProjectSummary;
+  pages: FloorPlanPage[];
+  layers: Layer[];
+  elements: FloorPlanElement[];
+}) {
+  const blob = new Blob(
+    [JSON.stringify({ app: 'PlanCraft', version: '1.0', ...data }, null, 2)],
+    { type: 'application/json' }
+  );
+  triggerDownload(blob, `${safeFileSlug(data.project.name)}.plancraft.json`);
+}
+
+export async function generatePreviewDataUrl(options: ExportOptions): Promise<string> {
+  const { svgText } = buildStandaloneSvgString(options);
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgText)}`;
+}

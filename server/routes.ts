@@ -373,3 +373,97 @@ router.put('/preferences', requireAuth, async (req: AuthenticatedRequest, res) =
     userId,
     unit: body.unit === 'm' ? 'm' as UnitSystem : 'ft' as UnitSystem,
     gridSpacing: Math.max(5, Math.min(100, Number(body.gridSpacing) || base.gridSpacing)),
+    defaultWallThickness: Math.max(4, Math.min(36, Number(body.defaultWallThickness) || base.defaultWallThickness)),
+    snapToGrid: typeof body.snapToGrid === 'boolean' ? body.snapToGrid : base.snapToGrid,
+    snapToWalls: typeof body.snapToWalls === 'boolean' ? body.snapToWalls : base.snapToWalls,
+    showGrid: typeof body.showGrid === 'boolean' ? body.showGrid : base.showGrid,
+    showRulers: typeof body.showRulers === 'boolean' ? body.showRulers : base.showRulers,
+    showDimensions: typeof body.showDimensions === 'boolean' ? body.showDimensions : base.showDimensions,
+    showAreaLabels: typeof body.showAreaLabels === 'boolean' ? body.showAreaLabels : base.showAreaLabels,
+    autosaveSeconds: Math.max(3, Math.min(120, Number(body.autosaveSeconds) || base.autosaveSeconds)),
+    gridStyle: body.gridStyle === 'dots' ? 'dots' as const : 'lines' as const,
+  };
+
+  if (idx >= 0) {
+    list[idx] = updated;
+  } else {
+    list.push(updated);
+  }
+  await savePreferencesList(list);
+  res.json({ preferences: updated });
+});
+
+// Projects CRUD
+router.get('/projects', requireAuth, (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const allElements = getElements();
+  const allPages = getPages();
+
+  const mine = getProjects()
+    .filter((p) => p.ownerId === userId)
+    .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+    .map((p) => {
+      const firstPage = allPages.find((pg) => pg.projectId === p.id);
+      const previewElements = firstPage
+        ? allElements.filter((el) => el.projectId === p.id && el.pageId === firstPage.id)
+        : [];
+      return {
+        ...p,
+        previewElements,
+      };
+    });
+
+  res.json({ projects: mine });
+});
+
+router.post('/projects', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const name = clampString(req.body?.name, 80);
+  const templateId = clampString(req.body?.templateId, 80);
+  const rawCategory = clampString(req.body?.category, 32, 'Residential');
+  const category = (ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : 'Custom') as ProjectSummary['category'];
+  const unit: UnitSystem = req.body?.unit === 'm' ? 'm' : 'ft';
+
+  let created;
+  if (templateId) {
+    created = cloneFromTemplate(userId, templateId, name || undefined);
+    if (!created) {
+      return res.status(404).json({ error: 'Selected template was not found.' });
+    }
+  } else {
+    created = createBlankProject(userId, name || 'Untitled Floor Plan', category, unit);
+  }
+
+  const projects = getProjects();
+  const pages = getPages();
+  const layers = getLayers();
+  const elements = getElements();
+
+  projects.push(created.project);
+  pages.push(...created.pages);
+  layers.push(...created.layers);
+  elements.push(...created.elements);
+
+  await Promise.all([
+    saveProjects(projects),
+    savePages(pages),
+    saveLayers(layers),
+    saveElements(elements),
+  ]);
+
+  res.status(201).json(created);
+});
+
+router.post('/projects/import', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const payload = req.body;
+  if (!payload || typeof payload !== 'object') {
+    return res.status(400).json({ error: 'Upload a valid PlanCraft JSON export file.' });
+  }
+
+  const srcProject = (payload.project ?? payload) as Record<string, unknown>;
+  const name = clampString(srcProject.name, 80, 'Imported Floor Plan');
+  const rawCategory = clampString(srcProject.category, 32, 'Custom');
+  const category = (ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : 'Custom') as ProjectSummary['category'];
+  const unit: UnitSystem = srcProject.unit === 'm' ? 'm' : 'ft';
+  const now = new Date().toISOString();

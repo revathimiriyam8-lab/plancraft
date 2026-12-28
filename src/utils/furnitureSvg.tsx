@@ -77,3 +77,82 @@ export function renderFurnitureSymbol(el: Pick<FurnitureElement, 'kind' | 'width
             strokeLinejoin="round"
           />
           <rect x={0} y={0} width={w} height={12} fill={stroke} fillOpacity={0.12} stroke={stroke} strokeWidth={sw * 0.75} />
+          <rect x={0} y={0} width={12} height={h} fill={stroke} fillOpacity={0.12} stroke={stroke} strokeWidth={sw * 0.75} />
+          <line x1={w * 0.36} y1={12} x2={w * 0.36} y2={arm} stroke={stroke} strokeWidth={sw * 0.7} />
+          <line x1={w * 0.68} y1={12} x2={w * 0.68} y2={arm} stroke={stroke} strokeWidth={sw * 0.7} />
+          <line x1={12} y1={h * 0.65} x2={arm} y2={h * 0.65} stroke={stroke} strokeWidth={sw * 0.7} />
+        </g>
+      );
+    }
+
+    case 'armchair':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={5} fill={color} stroke={stroke} strokeWidth={sw} />
+          <rect x={0} y={0} width={w} height={11} rx={3} fill={stroke} fillOpacity={0.12} stroke={stroke} strokeWidth={sw * 0.75} />
+          <rect x={0} y={0} width={9} height={h} rx={3} fill={stroke} fillOpacity={0.1} stroke={stroke} strokeWidth={sw * 0.75} />
+          <rect x={w - 9} y={0} width={9} height={h} rx={3} fill={stroke} fillOpacity={0.1} stroke={stroke} strokeWidth={sw * 0.75} />
+        </g>
+      );
+
+    case 'coffee_table':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={4} fill={color} stroke={stroke} strokeWidth={sw} />
+          <rect x={6} y={6} width={w - 12} height={h - 12} rx={2} fill="none" stroke={stroke} strokeOpacity={0.35} strokeWidth={1} />
+        </g>
+      );
+
+    case 'tv_console':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          <rect x={w * 0.16} y={h * 0.34} width={w * 0.68} height={6} rx={1} fill={stroke} fillOpacity={0.7} />
+        </g>
+      );
+
+    case 'area_rug':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} fillOpacity={0.55} stroke={stroke} strokeWidth={1.1} strokeDasharray="5 3" />
+          <rect x={10} y={10} width={w - 20} height={h - 20} fill="none" stroke={stroke} strokeOpacity={0.35} strokeWidth={0.9} />
+        </g>
+      );
+
+    case 'dining_table':
+    case 'conference_table': {
+      const chairCount = kind === 'conference_table' ? 4 : 3;
+      const step = w / (chairCount + 1);
+      return (
+        <g>
+          {Array.from({ length: chairCount }).map((_, i) => (
+            <g key={`t${i}`}>
+              <rect x={step * (i + 1) - 10} y={-8} width={20} height={8} rx={2} fill="#EAE6DC" stroke={stroke} strokeWidth={1.1} />
+              <rect x={step * (i + 1) - 10} y={h} width={20} height={8} rx={2} fill="#EAE6DC" stroke={stroke} strokeWidth={1.1} />
+            </g>
+          ))}
+          <rect x={0} y={0} width={w} height={h} rx={4} fill={color} stroke={stroke} strokeWidth={sw} />
+          <line x1={12} y1={h / 2} x2={w - 12} y2={h / 2} stroke={stroke} strokeOpacity={0.18} strokeWidth={1} />
+        </g>
+      );
+    }
+
+    case 'round_table': {
+      const r = Math.min(w, h) / 2;
+      const cx = w / 2;
+      const cy = h / 2;
+      return (
+        <g>
+          {[0, 90, 180, 270].map((deg) => (
+            <rect
+              key={deg}
+              x={cx - 10}
+              y={cy - r - 8}
+              width={20}
+              height={9}
+              rx={2}
+              fill="#EAE6DC"
+              stroke={stroke}
+              strokeWidth={1}
+              transform={`rotate(${deg} ${cx} ${cy})`}
+            />

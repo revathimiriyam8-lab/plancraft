@@ -156,3 +156,82 @@ export function renderFurnitureSymbol(el: Pick<FurnitureElement, 'kind' | 'width
               strokeWidth={1}
               transform={`rotate(${deg} ${cx} ${cy})`}
             />
+          ))}
+          <circle cx={cx} cy={cy} r={r} fill={color} stroke={stroke} strokeWidth={sw} />
+        </g>
+      );
+    }
+
+    case 'dining_chair':
+    case 'office_chair':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={kind === 'office_chair' ? w / 2 : 3} fill={color} stroke={stroke} strokeWidth={sw} />
+          <path d={`M4 6 Q${w / 2} 1 ${w - 4} 6`} fill="none" stroke={stroke} strokeWidth={sw * 1.1} />
+        </g>
+      );
+
+    case 'sideboard':
+    case 'bookshelf':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          {[0.25, 0.5, 0.75].map((p) => (
+            <line key={p} x1={w * p} y1={0} x2={w * p} y2={h} stroke={stroke} strokeOpacity={0.5} strokeWidth={1} />
+          ))}
+        </g>
+      );
+
+    case 'kitchen_counter':
+    case 'kitchen_island':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={1} fill={color} stroke={stroke} strokeWidth={sw} />
+          <line x1={0} y1={h * 0.25} x2={w} y2={h * 0.25} stroke={stroke} strokeOpacity={0.28} strokeWidth={0.9} />
+        </g>
+      );
+
+    case 'kitchen_sink':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={1} fill={color} stroke={stroke} strokeWidth={sw} />
+          <rect x={6} y={9} width={(w - 16) / 2} height={h - 16} rx={3} fill="#FBF9F5" stroke={stroke} strokeWidth={1.1} />
+          <rect x={10 + (w - 16) / 2} y={9} width={(w - 16) / 2} height={h - 16} rx={3} fill="#FBF9F5" stroke={stroke} strokeWidth={1.1} />
+          <circle cx={w / 2} cy={6} r={2.2} fill={stroke} />
+          <circle cx={6 + (w - 16) / 4} cy={h / 2 + 2} r={2.6} fill="none" stroke={stroke} strokeWidth={1} />
+          <circle cx={10 + ((w - 16) * 3) / 4} cy={h / 2 + 2} r={2.6} fill="none" stroke={stroke} strokeWidth={1} />
+        </g>
+      );
+
+    case 'stove_range': {
+      const rx = w * 0.28;
+      const rx2 = w * 0.72;
+      const ry = h * 0.34;
+      const ry2 = h * 0.7;
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={1} fill={color} stroke={stroke} strokeWidth={sw} />
+          {[
+            [rx, ry, 7],
+            [rx2, ry, 6],
+            [rx, ry2, 6],
+            [rx2, ry2, 7.5],
+          ].map(([cx, cy, r], i) => (
+            <g key={i}>
+              <circle cx={cx} cy={cy} r={r} fill="none" stroke={stroke} strokeWidth={1.2} />
+              <circle cx={cx} cy={cy} r={r * 0.45} fill={stroke} fillOpacity={0.25} />
+            </g>
+          ))}
+        </g>
+      );
+    }
+
+    case 'fridge':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          <line x1={0} y1={h - 8} x2={w} y2={h - 8} stroke={stroke} strokeWidth={sw} />
+          <line x1={w / 2} y1={h - 8} x2={w / 2} y2={h} stroke={stroke} strokeWidth={sw} />
+          <line x1={6} y1={6} x2={w - 6} y2={h - 14} stroke={stroke} strokeOpacity={0.22} strokeWidth={1} />
+        </g>
+      );

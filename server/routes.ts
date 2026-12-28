@@ -92,3 +92,97 @@ function cloneFromTemplate(ownerId: string, templateId: string, customName?: str
       ...p,
       id: newId,
       projectId,
+      order: idx,
+      createdAt: now,
+    };
+  });
+
+  const layerIdMap = new Map<string, string>();
+  const layers: Layer[] = tpl.layers.map((l) => {
+    const newId = makeId('layer');
+    layerIdMap.set(l.id, newId);
+    return {
+      ...l,
+      id: newId,
+      projectId,
+    };
+  });
+
+  const elements: FloorPlanElement[] = tpl.elements.map((el) => ({
+    ...el,
+    id: makeId('el'),
+    projectId,
+    pageId: pageIdMap.get(el.pageId) ?? pages[0].id,
+    layerId: layerIdMap.get(el.layerId) ?? layers[0].id,
+  })) as FloorPlanElement[];
+
+  const project: ProjectSummary = {
+    id: projectId,
+    ownerId,
+    name: customName ? customName.slice(0, 80) : tpl.name,
+    description: tpl.description,
+    category: tpl.category,
+    unit: tpl.unit,
+    scale: '1:100',
+    gridSpacing: 20,
+    defaultWallThickness: 10,
+    pageCount: pages.length,
+    elementCount: elements.length,
+    totalAreaPx: computeTotalAreaPx(elements),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  return { project, pages, layers, elements };
+}
+
+function createBlankProject(ownerId: string, name: string, category: ProjectSummary['category'], unit: UnitSystem) {
+  const projectId = makeId('proj');
+  const now = new Date().toISOString();
+  const pageId = makeId('page');
+
+  const pages: FloorPlanPage[] = [
+    {
+      id: pageId,
+      projectId,
+      name: 'Ground Floor',
+      order: 0,
+      width: 1400,
+      height: 920,
+      backgroundColor: '#FBF9F5',
+      createdAt: now,
+    },
+  ];
+
+  const layers: Layer[] = [
+    { id: makeId('layer'), projectId, kind: 'rooms', name: 'Rooms', visible: true, locked: false, opacity: 1, order: 0 },
+    { id: makeId('layer'), projectId, kind: 'furniture', name: 'Furniture', visible: true, locked: false, opacity: 1, order: 1 },
+    { id: makeId('layer'), projectId, kind: 'walls', name: 'Walls', visible: true, locked: false, opacity: 1, order: 2 },
+    { id: makeId('layer'), projectId, kind: 'windows', name: 'Windows', visible: true, locked: false, opacity: 1, order: 3 },
+    { id: makeId('layer'), projectId, kind: 'doors', name: 'Doors', visible: true, locked: false, opacity: 1, order: 4 },
+    { id: makeId('layer'), projectId, kind: 'annotations', name: 'Annotations', visible: true, locked: false, opacity: 1, order: 5 },
+  ];
+
+  const project: ProjectSummary = {
+    id: projectId,
+    ownerId,
+    name: name.slice(0, 80),
+    description: 'Custom architectural layout.',
+    category,
+    unit,
+    scale: '1:100',
+    gridSpacing: 20,
+    defaultWallThickness: 10,
+    pageCount: 1,
+    elementCount: 0,
+    totalAreaPx: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  return { project, pages, layers, elements: [] as FloorPlanElement[] };
+}
+
+function sanitizeElements(
+  rawElements: unknown,
+  projectId: string,

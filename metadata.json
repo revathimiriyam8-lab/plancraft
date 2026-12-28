@@ -1,3 +1,6 @@
 {
   "name": "PlanCraft",
   "description": "Design Spaces. Build Possibilities. Architectural floor plan editor for drawing rooms, walls, doors, windows, furniture, and scaled measurements.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

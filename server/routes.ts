@@ -748,3 +748,96 @@ router.put('/projects/:id/state', requireAuth, async (req: AuthenticatedRequest,
     createProjectBackup(projectId, clampString(req.body?.reason, 48, 'Manual save'), {
       project,
       pages: existingPages,
+      layers: existingLayers,
+      elements: existingElements,
+    });
+  }
+
+  const now = new Date().toISOString();
+  const updatedProject: ProjectSummary = {
+    ...project,
+    name: req.body?.name ? clampString(req.body.name, 80, project.name) : project.name,
+    unit: req.body?.unit === 'm' ? 'm' : req.body?.unit === 'ft' ? 'ft' : project.unit,
+    scale: req.body?.scale ? clampString(req.body.scale, 16, project.scale) : project.scale,
+    gridSpacing: typeof req.body?.gridSpacing === 'number' ? Math.max(5, Math.min(100, req.body.gridSpacing)) : project.gridSpacing,
+    defaultWallThickness:
+      typeof req.body?.defaultWallThickness === 'number'
+        ? Math.max(4, Math.min(36, req.body.defaultWallThickness))
+        : project.defaultWallThickness,
+    pageCount: nextPages.length,
+    elementCount: nextElements.length,
+    totalAreaPx: computeTotalAreaPx(nextElements),
+    updatedAt: now,
+  };
+
+  projects[idx] = updatedProject;
+  await Promise.all([
+    saveProjects(projects),
+    savePages([...allPages.filter((p) => p.projectId !== projectId), ...nextPages]),
+    saveLayers([...allLayers.filter((l) => l.projectId !== projectId), ...nextLayers]),
+    saveElements([...allElements.filter((e) => e.projectId !== projectId), ...nextElements]),
+  ]);
+
+  res.json({ project: updatedProject, savedAt: now });
+});
+
+router.get('/projects/:id/backups', requireAuth, (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const project = getProjects().find((p) => p.id === projectId && p.ownerId === userId);
+  if (!project) return res.status(404).json({ error: 'Project not found.' });
+
+  res.json({ backups: listProjectBackups(projectId) });
+});
+
+router.post('/projects/:id/restore', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const filename = clampString(req.body?.filename, 140);
+  const projects = getProjects();
+  const idx = projects.findIndex((p) => p.id === projectId && p.ownerId === userId);
+  if (idx === -1) return res.status(404).json({ error: 'Project not found.' });
+
+  const backup = readProjectBackup(projectId, filename);
+  if (!backup) return res.status(404).json({ error: 'Backup snapshot not found.' });
+
+  const { pages, layers, elements } = backup.snapshot;
+  const now = new Date().toISOString();
+  const updatedProject: ProjectSummary = {
+    ...projects[idx],
+    pageCount: pages.length,
+    elementCount: elements.length,
+    totalAreaPx: computeTotalAreaPx(elements),
+    updatedAt: now,
+  };
+  projects[idx] = updatedProject;
+
+  await Promise.all([
+    saveProjects(projects),
+    savePages([...getPages().filter((p) => p.projectId !== projectId), ...pages]),
+    saveLayers([...getLayers().filter((l) => l.projectId !== projectId), ...layers]),
+    saveElements([...getElements().filter((e) => e.projectId !== projectId), ...elements]),
+  ]);
+
+  res.json({ project: updatedProject, pages, layers, elements });
+});
+
+router.get('/projects/:id/export', requireAuth, (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const project = getProjects().find((p) => p.id === projectId && p.ownerId === userId);
+  if (!project) return res.status(404).json({ error: 'Project not found.' });
+
+  const pages = getPages().filter((p) => p.projectId === projectId);
+  const layers = getLayers().filter((l) => l.projectId === projectId);
+  const elements = getElements().filter((e) => e.projectId === projectId);
+
+  res.setHeader('Content-Type', 'application/json');
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename="${project.name.toLowerCase().replace(/[^a-z0-9]+/g, '_')}.plancraft.json"`
+  );
+  res.send(JSON.stringify({ app: 'PlanCraft', version: '1.0', project, pages, layers, elements }, null, 2));
+});
+
+export default router;

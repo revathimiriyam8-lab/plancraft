@@ -216,3 +216,75 @@ export interface ProjectSummary {
   name: string;
   description: string;
   category: 'Residential' | 'Apartment' | 'Studio' | 'Office' | 'Commercial' | 'Custom';
+  unit: UnitSystem;
+  scale: string;
+  gridSpacing: number;
+  defaultWallThickness: number;
+  pageCount: number;
+  elementCount: number;
+  totalAreaPx: number;
+  createdAt: string;
+  updatedAt: string;
+  previewElements?: FloorPlanElement[];
+}
+
+export interface FullProject {
+  project: ProjectSummary;
+  pages: FloorPlanPage[];
+  layers: Layer[];
+  elements: FloorPlanElement[];
+}
+
+export type TemplateElement =
+  | Omit<WallElement, 'projectId'>
+  | Omit<RoomElement, 'projectId'>
+  | Omit<DoorElement, 'projectId'>
+  | Omit<WindowElement, 'projectId'>
+  | Omit<FurnitureElement, 'projectId'>
+  | Omit<DimensionElement, 'projectId'>
+  | Omit<LabelElement, 'projectId'>;
+
+export interface PlanTemplate {
+  id: string;
+  name: string;
+  category: 'Residential' | 'Apartment' | 'Studio' | 'Office' | 'Commercial';
+  description: string;
+  unit: UnitSystem;
+  areaLabel: string;
+  roomsSummary: string;
+  pages: Omit<FloorPlanPage, 'projectId'>[];
+  layers: Omit<Layer, 'projectId'>[];
+  elements: TemplateElement[];
+}
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  studioName: string;
+  role: string;
+  createdAt: string;
+}
+
+export interface EditorPreferences {
+  userId: string;
+  unit: UnitSystem;
+  gridSpacing: number;
+  defaultWallThickness: number;
+  snapToGrid: boolean;
+  snapToWalls: boolean;
+  showGrid: boolean;
+  showRulers: boolean;
+  showDimensions: boolean;
+  showAreaLabels: boolean;
+  autosaveSeconds: number;
+  gridStyle: 'lines' | 'dots';
+}
+
+export interface BackupEntry {
+  filename: string;
+  projectId: string;
+  createdAt: string;
+  elementCount: number;
+  reason: string;
+}

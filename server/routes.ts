@@ -654,3 +654,97 @@ router.post('/projects/:id/duplicate', requireAuth, async (req: AuthenticatedReq
     return { ...p, id, projectId: newProjectId, createdAt: now };
   });
 
+  const layerIdMap = new Map<string, string>();
+  const newLayers = srcLayers.map((l) => {
+    const id = makeId('layer');
+    layerIdMap.set(l.id, id);
+    return { ...l, id, projectId: newProjectId };
+  });
+
+  const newElements = srcElements.map((el) => ({
+    ...el,
+    id: makeId('el'),
+    projectId: newProjectId,
+    pageId: pageIdMap.get(el.pageId) ?? newPages[0]?.id ?? '',
+    layerId: layerIdMap.get(el.layerId) ?? newLayers[0]?.id ?? '',
+  })) as FloorPlanElement[];
+
+  const duplicated: ProjectSummary = {
+    ...source,
+    id: newProjectId,
+    name: `${source.name} Copy`.slice(0, 80),
+    createdAt: now,
+    updatedAt: now,
+  };
+
+  await Promise.all([
+    saveProjects([...getProjects(), duplicated]),
+    savePages([...getPages(), ...newPages]),
+    saveLayers([...getLayers(), ...newLayers]),
+    saveElements([...getElements(), ...newElements]),
+  ]);
+
+  res.status(201).json({ project: duplicated, pages: newPages, layers: newLayers, elements: newElements });
+});
+
+router.put('/projects/:id/state', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const projects = getProjects();
+  const idx = projects.findIndex((p) => p.id === projectId && p.ownerId === userId);
+  if (idx === -1) return res.status(404).json({ error: 'Project not found.' });
+
+  const project = projects[idx];
+  const allPages = getPages();
+  const allLayers = getLayers();
+  const allElements = getElements();
+
+  const existingPages = allPages.filter((p) => p.projectId === projectId);
+  const existingLayers = allLayers.filter((l) => l.projectId === projectId);
+  const existingElements = allElements.filter((e) => e.projectId === projectId);
+
+  const nextPages: FloorPlanPage[] = Array.isArray(req.body?.pages) && req.body.pages.length > 0
+    ? req.body.pages.slice(0, 20).map((p: Record<string, unknown>, i: number) => ({
+        id: typeof p.id === 'string' && p.id.length <= 64 ? p.id : makeId('page'),
+        projectId,
+        name: clampString(p.name, 50, `Floor ${i + 1}`),
+        order: i,
+        width: Math.max(600, Math.min(4000, Number(p.width) || 1400)),
+        height: Math.max(400, Math.min(3000, Number(p.height) || 920)),
+        backgroundColor: typeof p.backgroundColor === 'string' ? p.backgroundColor : '#FBF9F5',
+        createdAt: typeof p.createdAt === 'string' ? p.createdAt : new Date().toISOString(),
+      }))
+    : existingPages;
+
+  const nextLayers: Layer[] = Array.isArray(req.body?.layers) && req.body.layers.length > 0
+    ? req.body.layers.slice(0, 20).map((l: Record<string, unknown>, i: number) => ({
+        id: typeof l.id === 'string' && l.id.length <= 64 ? l.id : makeId('layer'),
+        projectId,
+        kind: (['rooms', 'walls', 'doors', 'windows', 'furniture', 'annotations'].includes(String(l.kind))
+          ? String(l.kind)
+          : 'annotations') as Layer['kind'],
+        name: clampString(l.name, 40, 'Layer'),
+        visible: l.visible !== false,
+        locked: l.locked === true,
+        opacity: typeof l.opacity === 'number' ? Math.max(0.1, Math.min(1, l.opacity)) : 1,
+        order: i,
+      }))
+    : existingLayers;
+
+  const validPageIds = new Set(nextPages.map((p) => p.id));
+  const validLayerIds = new Set(nextLayers.map((l) => l.id));
+  const nextElements = Array.isArray(req.body?.elements)
+    ? sanitizeElements(
+        req.body.elements,
+        projectId,
+        validPageIds,
+        validLayerIds,
+        nextPages[0].id,
+        nextLayers[0].id
+      )
+    : existingElements;
+
+  if (req.body?.createBackup) {
+    createProjectBackup(projectId, clampString(req.body?.reason, 48, 'Manual save'), {
+      project,
+      pages: existingPages,

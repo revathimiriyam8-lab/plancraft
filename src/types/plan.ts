@@ -71,3 +71,75 @@ export interface Layer {
 }
 
 export interface WallElement {
+  id: string;
+  projectId: string;
+  pageId: string;
+  layerId: string;
+  type: 'wall';
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  thickness: number;
+  color: string;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export interface RoomElement {
+  id: string;
+  projectId: string;
+  pageId: string;
+  layerId: string;
+  type: 'room';
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  label: string;
+  finish: string;
+  fill: string;
+  showArea: boolean;
+  rotation: number;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export interface DoorElement {
+  id: string;
+  projectId: string;
+  pageId: string;
+  layerId: string;
+  type: 'door';
+  x: number;
+  y: number;
+  width: number;
+  rotation: number;
+  style: DoorStyle;
+  flipX: boolean;
+  flipY: boolean;
+  swingAngle: number;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export interface WindowElement {
+  id: string;
+  projectId: string;
+  pageId: string;
+  layerId: string;
+  type: 'window';
+  x: number;
+  y: number;
+  width: number;
+  thickness: number;
+  rotation: number;
+  style: WindowStyle;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export interface FurnitureElement {
+  id: string;
+  projectId: string;
+  pageId: string;

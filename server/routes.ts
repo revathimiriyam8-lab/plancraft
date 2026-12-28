@@ -279,3 +279,97 @@ router.post('/auth/register', async (req, res) => {
     const layers = getLayers();
     const elements = getElements();
     projects.push(starter1.project, starter2.project);
+    pages.push(...starter1.pages, ...starter2.pages);
+    layers.push(...starter1.layers, ...starter2.layers);
+    elements.push(...starter1.elements, ...starter2.elements);
+    await Promise.all([
+      saveProjects(projects),
+      savePages(pages),
+      saveLayers(layers),
+      saveElements(elements),
+    ]);
+  }
+
+  const token = await createSession(user.id);
+  setSessionCookie(res, token, req);
+  res.status(201).json({ user: toPublicUser(user) });
+});
+
+router.post('/auth/login', async (req, res) => {
+  const email = clampString(req.body?.email, 120).toLowerCase();
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (!isValidEmail(email) || !password) {
+    return res.status(400).json({ error: 'Enter both your email address and password.' });
+  }
+
+  const user = getUsers().find((u) => u.email.toLowerCase() === email);
+  if (!user || !verifyPassword(password, user.passwordHash)) {
+    return res.status(401).json({ error: 'Email or password did not match.' });
+  }
+
+  const token = await createSession(user.id);
+  setSessionCookie(res, token, req);
+  res.json({ user: toPublicUser(user) });
+});
+
+router.post('/auth/logout', async (req: AuthenticatedRequest, res) => {
+  if (req.sessionTokenHash) {
+    await revokeSession(req.sessionTokenHash);
+  }
+  clearSessionCookie(res, req);
+  res.json({ ok: true });
+});
+
+router.put('/auth/profile', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const users = getUsers();
+  const idx = users.findIndex((u) => u.id === userId);
+  if (idx === -1) return res.status(404).json({ error: 'Account not found.' });
+
+  const name = clampString(req.body?.name, 80, users[idx].name);
+  const studioName = clampString(req.body?.studioName, 80, users[idx].studioName);
+  const role = clampString(req.body?.role, 50, users[idx].role);
+
+  if (name.length < 2) {
+    return res.status(400).json({ error: 'Name must be at least 2 characters.' });
+  }
+
+  if (req.body?.newPassword) {
+    const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+    const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+    if (!verifyPassword(currentPassword, users[idx].passwordHash)) {
+      return res.status(400).json({ error: 'Current password is incorrect.' });
+    }
+    if (newPassword.length < 8) {
+      return res.status(400).json({ error: 'New password must be at least 8 characters.' });
+    }
+    users[idx].passwordHash = hashPassword(newPassword);
+  }
+
+  users[idx].name = name;
+  users[idx].studioName = studioName;
+  users[idx].role = role;
+  await saveUsers(users);
+  res.json({ user: toPublicUser(users[idx]) });
+});
+
+// Preferences
+router.get('/preferences', requireAuth, (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const found = getPreferencesList().find((p) => p.userId === userId);
+  res.json({ preferences: found ?? getDefaultPreferences(userId) });
+});
+
+router.put('/preferences', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const list = getPreferencesList();
+  const idx = list.findIndex((p) => p.userId === userId);
+  const base = idx >= 0 ? list[idx] : getDefaultPreferences(userId);
+  const body = req.body ?? {};
+
+  const updated = {
+    ...base,
+    userId,
+    unit: body.unit === 'm' ? 'm' as UnitSystem : 'ft' as UnitSystem,
+    gridSpacing: Math.max(5, Math.min(100, Number(body.gridSpacing) || base.gridSpacing)),

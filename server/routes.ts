@@ -186,3 +186,96 @@ function createBlankProject(ownerId: string, name: string, category: ProjectSumm
 function sanitizeElements(
   rawElements: unknown,
   projectId: string,
+  validPageIds: Set<string>,
+  validLayerIds: Set<string>,
+  fallbackPageId: string,
+  fallbackLayerId: string
+): FloorPlanElement[] {
+  if (!Array.isArray(rawElements)) return [];
+  const cleaned: FloorPlanElement[] = [];
+
+  for (const item of rawElements.slice(0, 2000)) {
+    if (!item || typeof item !== 'object') continue;
+    const obj = item as Record<string, unknown>;
+    const type = obj.type;
+    if (typeof type !== 'string' || !ALLOWED_ELEMENT_TYPES.has(type)) continue;
+
+    const id = typeof obj.id === 'string' && obj.id.length <= 64 ? obj.id : makeId('el');
+    const pageId = typeof obj.pageId === 'string' && validPageIds.has(obj.pageId) ? obj.pageId : fallbackPageId;
+    const layerId = typeof obj.layerId === 'string' && validLayerIds.has(obj.layerId) ? obj.layerId : fallbackLayerId;
+
+    cleaned.push({
+      ...obj,
+      id,
+      projectId,
+      pageId,
+      layerId,
+    } as FloorPlanElement);
+  }
+  return cleaned;
+}
+
+router.use(attachUser);
+router.use(verifyCsrfForCookieMutation);
+
+// Public templates
+router.get('/templates', (_req, res) => {
+  res.json({ templates: getTemplates() });
+});
+
+// Auth endpoints
+router.get('/auth/me', (req: AuthenticatedRequest, res) => {
+  if (!req.user) {
+    return res.json({ user: null });
+  }
+  res.json({ user: toPublicUser(req.user) });
+});
+
+router.post('/auth/register', async (req, res) => {
+  const name = clampString(req.body?.name, 80);
+  const email = clampString(req.body?.email, 120).toLowerCase();
+  const studioName = clampString(req.body?.studioName, 80);
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+
+  if (name.length < 2) {
+    return res.status(400).json({ error: 'Enter your full name to create an account.' });
+  }
+  if (!isValidEmail(email)) {
+    return res.status(400).json({ error: 'Enter a valid email address.' });
+  }
+  if (password.length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters.' });
+  }
+
+  const users = getUsers();
+  if (users.some((u) => u.email.toLowerCase() === email)) {
+    return res.status(409).json({ error: 'An account with this email already exists.' });
+  }
+
+  const user = {
+    id: makeId('usr'),
+    name,
+    email,
+    studioName: studioName || `${name.split(' ')[0]} Studio`,
+    role: 'Architect',
+    passwordHash: hashPassword(password),
+    createdAt: new Date().toISOString(),
+  };
+
+  users.push(user);
+  await saveUsers(users);
+
+  // Create default preferences
+  const prefs = getPreferencesList();
+  prefs.push(getDefaultPreferences(user.id));
+  await savePreferencesList(prefs);
+
+  // Seed two real editable starter projects cloned from templates
+  const starter1 = cloneFromTemplate(user.id, 'tpl-two-bed-residence', 'Cedar Courtyard Residence');
+  const starter2 = cloneFromTemplate(user.id, 'tpl-design-office', 'Harbor Street Studio');
+  if (starter1 && starter2) {
+    const projects = getProjects();
+    const pages = getPages();
+    const layers = getLayers();
+    const elements = getElements();
+    projects.push(starter1.project, starter2.project);

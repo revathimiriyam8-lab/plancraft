@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+/* PlanCraft Architectural Design System — Warm Stone, Graphite, Terracotta, Sage */
+@theme {
+  --font-sans: "Manrope", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Layer 1: Core Colors */
+  --color-stone-0: #FBF9F5;
+  --color-stone-50: #F5F2EB;
+  --color-stone-100: #EAE6DC;
+  --color-stone-200: #DDD7C9;
+  --color-stone-300: #C8C0AE;
+  --color-stone-400: #A69D8B;
+  --color-stone-500: #7A7264;
+  --color-stone-600: #5B554B;
+  --color-stone-700: #433F38;
+  --color-stone-800: #312E29;
+  --color-stone-900: #282A29;
+  --color-stone-1000: #171817;
+
+  --color-terracotta-50: #F9EEEA;
+  --color-terracotta-100: #F1D9D0;
+  --color-terracotta-200: #E2B3A4;
+  --color-terracotta-300: #CE8973;
+  --color-terracotta-400: #B9664D;
+  --color-terracotta-500: #A1523B;
+  --color-terracotta-600: #87412D;
+  --color-terracotta-700: #6B3323;
+  --color-terracotta-800: #4F251A;
+
+  --color-sage-50: #F2F5F0;
+  --color-sage-100: #E2E8DE;
+  --color-sage-200: #C4CFC0;
+  --color-sage-300: #9DAA96;
+  --color-sage-400: #7B8A74;
+  --color-sage-500: #5F6D59;
+  --color-sage-600: #485343;
+}
+
+/* Layer 2: Semantic Color System */
+:root {
+  --surface-canvas: #EAE6DC;
+  --surface-paper: #FBF9F5;
+  --surface-primary: #F5F2EB;
+  --surface-primary-hover: #EFECE3;
+  --surface-secondary: #E4DFD3;
+  --surface-secondary-hover: #D8D2C3;
+  --surface-inverted: #282A29;
+  --surface-inverted-hover: #1D1F1E;
+  --surface-accent-subtle: #F4E6E0;
+  --surface-sage-subtle: #E6ECE3;
+  --surface-danger-subtle: #F8E5E3;
+
+  --border-primary: #D4CEC0;
+  --border-strong: #B9B1A0;
+  --border-subtle: #E2DCD0;
+  --border-accent: #B9664D;
+  --border-focus: #87412D;
+
+  --text-primary: #282A29;
+  --text-secondary: #4D4B46;
+  --text-tertiary: #66625A;
+  --text-inverted: #FBF9F5;
+  --text-accent: #964933;
+  --text-sage: #485642;
+  --text-danger: #9B2F2F;
+
+  --action-primary: #9E4F38;
+  --action-primary-hover: #87412D;
+  --action-primary-pressed: #733625;

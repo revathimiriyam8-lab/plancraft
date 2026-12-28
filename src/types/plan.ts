@@ -143,3 +143,76 @@ export interface FurnitureElement {
   id: string;
   projectId: string;
   pageId: string;
+  layerId: string;
+  type: 'furniture';
+  kind: FurnitureKind;
+  label: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  rotation: number;
+  color: string;
+  stroke: string;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export interface DimensionElement {
+  id: string;
+  projectId: string;
+  pageId: string;
+  layerId: string;
+  type: 'dimension';
+  x1: number;
+  y1: number;
+  x2: number;
+  y2: number;
+  offset: number;
+  label?: string;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export interface LabelElement {
+  id: string;
+  projectId: string;
+  pageId: string;
+  layerId: string;
+  type: 'label';
+  x: number;
+  y: number;
+  text: string;
+  fontSize: number;
+  rotation: number;
+  color: string;
+  groupId?: string;
+  locked?: boolean;
+}
+
+export type FloorPlanElement =
+  | WallElement
+  | RoomElement
+  | DoorElement
+  | WindowElement
+  | FurnitureElement
+  | DimensionElement
+  | LabelElement;
+
+export interface FloorPlanPage {
+  id: string;
+  projectId: string;
+  name: string;
+  order: number;
+  width: number;
+  height: number;
+  backgroundColor: string;
+  createdAt: string;
+}
+
+export interface ProjectSummary {
+  id: string;
+  ownerId: string;
+  name: string;
+  description: string;
+  category: 'Residential' | 'Apartment' | 'Studio' | 'Office' | 'Commercial' | 'Custom';

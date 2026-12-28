@@ -126,3 +126,67 @@ async function svgToCanvas(svgText: string, width: number, height: number, scale
   return new Promise((resolve, reject) => {
     const img = new Image();
     const blob = new Blob([svgText], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(width * scale);
+      canvas.height = Math.round(height * scale);
+      const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        URL.revokeObjectURL(url);
+        reject(new Error('Could not initialize export canvas.'));
+        return;
+      }
+      ctx.fillStyle = '#EAE6DC';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      URL.revokeObjectURL(url);
+      resolve(canvas);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error('Failed to render floor plan image.'));
+    };
+    img.src = url;
+  });
+}
+
+export async function exportAsPng(options: ExportOptions, scale = 2) {
+  const { svgText, width, height } = buildStandaloneSvgString(options);
+  const canvas = await svgToCanvas(svgText, width, height, scale);
+  await new Promise<void>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        reject(new Error('Failed to encode PNG file.'));
+        return;
+      }
+      triggerDownload(blob, `${safeFileSlug(options.project.name)}_${safeFileSlug(options.page.name)}.png`);
+      resolve();
+    }, 'image/png');
+  });
+}
+
+// Pure client-side minimal PDF 1.4 generator embedding a JPEG raster of the floor plan.
+export async function exportAsPdf(options: ExportOptions) {
+  const { svgText, width, height } = buildStandaloneSvgString(options);
+  const canvas = await svgToCanvas(svgText, width, height, 1.5);
+  const jpegDataUrl = canvas.toDataURL('image/jpeg', 0.92);
+  const base64 = jpegDataUrl.split(',')[1];
+  const binaryStr = atob(base64);
+  const jpegBytes = new Uint8Array(binaryStr.length);
+  for (let i = 0; i < binaryStr.length; i++) {
+    jpegBytes[i] = binaryStr.charCodeAt(i);
+  }
+
+  // Landscape A3-proportioned page in PDF points (72 pt/in)
+  const pageW = 842;
+  const pageH = Math.round((height / width) * pageW);
+  const imgW = canvas.width;
+  const imgH = canvas.height;
+
+  const encoder = new TextEncoder();
+  const chunks: Uint8Array[] = [];
+  const offsets: number[] = [0];
+  let byteLength = 0;
+
+  const pushStr = (s: string) => {

@@ -560,3 +560,97 @@ router.post('/projects/import', requireAuth, async (req: AuthenticatedRequest, r
 
   res.status(201).json({ project, pages, layers, elements });
 });
+
+router.get('/projects/:id', requireAuth, (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const project = getProjects().find((p) => p.id === projectId && p.ownerId === userId);
+  if (!project) return res.status(404).json({ error: 'Project not found.' });
+
+  const pages = getPages()
+    .filter((pg) => pg.projectId === projectId)
+    .sort((a, b) => a.order - b.order);
+  const layers = getLayers()
+    .filter((l) => l.projectId === projectId)
+    .sort((a, b) => a.order - b.order);
+  const elements = getElements().filter((el) => el.projectId === projectId);
+
+  res.json({ project, pages, layers, elements });
+});
+
+router.put('/projects/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const projects = getProjects();
+  const idx = projects.findIndex((p) => p.id === projectId && p.ownerId === userId);
+  if (idx === -1) return res.status(404).json({ error: 'Project not found.' });
+
+  const body = req.body ?? {};
+  const existing = projects[idx];
+  const rawCategory = clampString(body.category, 32, existing.category);
+  const updated: ProjectSummary = {
+    ...existing,
+    name: clampString(body.name, 80, existing.name) || existing.name,
+    description: clampString(body.description, 240, existing.description),
+    category: (ALLOWED_CATEGORIES.has(rawCategory) ? rawCategory : existing.category) as ProjectSummary['category'],
+    unit: body.unit === 'm' ? 'm' : body.unit === 'ft' ? 'ft' : existing.unit,
+    scale: clampString(body.scale, 16, existing.scale),
+    gridSpacing: typeof body.gridSpacing === 'number' ? Math.max(5, Math.min(100, body.gridSpacing)) : existing.gridSpacing,
+    defaultWallThickness:
+      typeof body.defaultWallThickness === 'number'
+        ? Math.max(4, Math.min(36, body.defaultWallThickness))
+        : existing.defaultWallThickness,
+    updatedAt: new Date().toISOString(),
+  };
+
+  projects[idx] = updated;
+  await saveProjects(projects);
+  res.json({ project: updated });
+});
+
+router.delete('/projects/:id', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const projectId = req.params.id;
+  const projects = getProjects();
+  const target = projects.find((p) => p.id === projectId && p.ownerId === userId);
+  if (!target) return res.status(404).json({ error: 'Project not found.' });
+
+  // Archive backup before deletion
+  createProjectBackup(projectId, 'Pre-delete archive', {
+    project: target,
+    pages: getPages().filter((p) => p.projectId === projectId),
+    layers: getLayers().filter((l) => l.projectId === projectId),
+    elements: getElements().filter((e) => e.projectId === projectId),
+  });
+
+  await Promise.all([
+    saveProjects(projects.filter((p) => p.id !== projectId)),
+    savePages(getPages().filter((p) => p.projectId !== projectId)),
+    saveLayers(getLayers().filter((l) => l.projectId !== projectId)),
+    saveElements(getElements().filter((e) => e.projectId !== projectId)),
+  ]);
+  deleteProjectBackups(projectId);
+
+  res.json({ ok: true });
+});
+
+router.post('/projects/:id/duplicate', requireAuth, async (req: AuthenticatedRequest, res) => {
+  const userId = req.user!.id;
+  const sourceId = req.params.id;
+  const source = getProjects().find((p) => p.id === sourceId && p.ownerId === userId);
+  if (!source) return res.status(404).json({ error: 'Project not found.' });
+
+  const newProjectId = makeId('proj');
+  const now = new Date().toISOString();
+
+  const srcPages = getPages().filter((p) => p.projectId === sourceId);
+  const srcLayers = getLayers().filter((l) => l.projectId === sourceId);
+  const srcElements = getElements().filter((e) => e.projectId === sourceId);
+
+  const pageIdMap = new Map<string, string>();
+  const newPages = srcPages.map((p) => {
+    const id = makeId('page');
+    pageIdMap.set(p.id, id);
+    return { ...p, id, projectId: newProjectId, createdAt: now };
+  });
+

@@ -235,3 +235,82 @@ export function renderFurnitureSymbol(el: Pick<FurnitureElement, 'kind' | 'width
           <line x1={6} y1={6} x2={w - 6} y2={h - 14} stroke={stroke} strokeOpacity={0.22} strokeWidth={1} />
         </g>
       );
+
+    case 'bathtub':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={3} fill={color} stroke={stroke} strokeWidth={sw} />
+          <rect x={7} y={7} width={w - 14} height={h - 14} rx={Math.min(18, (h - 14) / 2)} fill="#F5F2EB" stroke={stroke} strokeWidth={1.1} />
+          <circle cx={18} cy={h / 2} r={3.2} fill="none" stroke={stroke} strokeWidth={1.1} />
+        </g>
+      );
+
+    case 'shower':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          <line x1={0} y1={0} x2={w} y2={h} stroke={stroke} strokeOpacity={0.38} strokeWidth={1} />
+          <line x1={w} y1={0} x2={0} y2={h} stroke={stroke} strokeOpacity={0.38} strokeWidth={1} />
+          <circle cx={w / 2} cy={h / 2} r={4.5} fill="#EAE6DC" stroke={stroke} strokeWidth={1.1} />
+        </g>
+      );
+
+    case 'toilet':
+      return (
+        <g>
+          <rect x={2} y={0} width={w - 4} height={14} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          <ellipse cx={w / 2} cy={h - 16} rx={w * 0.4} ry={16} fill={color} stroke={stroke} strokeWidth={sw} />
+          <ellipse cx={w / 2} cy={h - 16} rx={w * 0.25} ry={10} fill="none" stroke={stroke} strokeOpacity={0.45} strokeWidth={0.9} />
+        </g>
+      );
+
+    case 'vanity':
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          <ellipse cx={w / 2} cy={h / 2 + 2} rx={Math.min(18, w * 0.28)} ry={Math.min(12, h * 0.32)} fill="#FBF9F5" stroke={stroke} strokeWidth={1.1} />
+          <circle cx={w / 2} cy={h / 2 + 2} r={2.2} fill={stroke} />
+          <circle cx={w / 2} cy={6} r={2} fill={stroke} />
+        </g>
+      );
+
+    case 'desk':
+    default:
+      return (
+        <g>
+          <rect x={0} y={0} width={w} height={h} rx={2} fill={color} stroke={stroke} strokeWidth={sw} />
+          <rect x={w * 0.3} y={6} width={w * 0.4} height={6} rx={1} fill={stroke} fillOpacity={0.45} />
+          <rect x={w * 0.34} y={h - 16} width={w * 0.32} height={9} rx={1} fill="#FBF9F5" stroke={stroke} strokeOpacity={0.5} strokeWidth={0.9} />
+        </g>
+      );
+  }
+}
+
+export function renderDoorSymbol(door: DoorElement, isSelected: boolean) {
+  const half = door.width / 2;
+  const stroke = isSelected ? '#B9664D' : '#282A29';
+  const sx = door.flipX ? -1 : 1;
+  const sy = door.flipY ? -1 : 1;
+
+  if (door.style === 'sliding') {
+    return (
+      <g>
+        <rect x={-half} y={-6} width={door.width} height={12} fill="#FBF9F5" />
+        <line x1={-half} y1={-3} x2={half * 0.1} y2={-3} stroke={stroke} strokeWidth={2.2} />
+        <line x1={-half * 0.1} y1={3} x2={half} y2={3} stroke={stroke} strokeWidth={2.2} />
+        <line x1={-half} y1={-6} x2={-half} y2={6} stroke={stroke} strokeWidth={1.6} />
+        <line x1={half} y1={-6} x2={half} y2={6} stroke={stroke} strokeWidth={1.6} />
+      </g>
+    );
+  }
+
+  if (door.style === 'pocket') {
+    return (
+      <g>
+        <rect x={-half} y={-6} width={door.width} height={12} fill="#FBF9F5" />
+        <line x1={-half} y1={0} x2={half * 0.6} y2={0} stroke={stroke} strokeWidth={2.2} />
+        <line x1={half * 0.6} y1={0} x2={half} y2={0} stroke={stroke} strokeDasharray="3 3" strokeWidth={1.5} />
+        <line x1={-half} y1={-6} x2={-half} y2={6} stroke={stroke} strokeWidth={1.6} />
+        <line x1={half} y1={-6} x2={half} y2={6} stroke={stroke} strokeWidth={1.6} />
+      </g>
+    );

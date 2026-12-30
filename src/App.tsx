@@ -88,3 +88,92 @@ function buildGuestProject(template?: PlanTemplate): FullProject {
     return {
       project: {
         id: projectId,
+        ownerId: 'guest',
+        name: template.name,
+        description: template.description,
+        category: template.category,
+        unit: template.unit,
+        scale: '1:100',
+        gridSpacing: 20,
+        defaultWallThickness: 10,
+        pageCount: pages.length,
+        elementCount: elements.length,
+        totalAreaPx: computeTotalArea(elements),
+        createdAt: now,
+        updatedAt: now,
+      },
+      pages,
+      layers,
+      elements,
+    };
+  }
+
+  const pageId = 'guest-page-1';
+  const project: ProjectSummary = {
+    id: projectId,
+    ownerId: 'guest',
+    name: 'Untitled Floor Plan',
+    description: 'Draft floor plan saved locally in your browser.',
+    category: 'Custom',
+    unit: 'ft',
+    scale: '1:100',
+    gridSpacing: 20,
+    defaultWallThickness: 10,
+    pageCount: 1,
+    elementCount: 0,
+    totalAreaPx: 0,
+    createdAt: now,
+    updatedAt: now,
+  };
+  const pages: FloorPlanPage[] = [
+    {
+      id: pageId,
+      projectId,
+      name: 'Ground Floor',
+      order: 0,
+      width: 1400,
+      height: 920,
+      backgroundColor: '#FBF9F5',
+      createdAt: now,
+    },
+  ];
+  const layers: Layer[] = [
+    { id: 'layer-rooms', projectId, kind: 'rooms', name: 'Rooms', visible: true, locked: false, opacity: 1, order: 0 },
+    { id: 'layer-furniture', projectId, kind: 'furniture', name: 'Furniture', visible: true, locked: false, opacity: 1, order: 1 },
+    { id: 'layer-walls', projectId, kind: 'walls', name: 'Walls', visible: true, locked: false, opacity: 1, order: 2 },
+    { id: 'layer-windows', projectId, kind: 'windows', name: 'Windows', visible: true, locked: false, opacity: 1, order: 3 },
+    { id: 'layer-doors', projectId, kind: 'doors', name: 'Doors', visible: true, locked: false, opacity: 1, order: 4 },
+    { id: 'layer-annotations', projectId, kind: 'annotations', name: 'Annotations', visible: true, locked: false, opacity: 1, order: 5 },
+  ];
+  return { project, pages, layers, elements: [] };
+}
+
+export default function App() {
+  const [view, setView] = useState<RouteView>(() => {
+    const path = window.location.pathname;
+    if (path !== '/' && path !== '/index.html' && !path.startsWith('/app')) {
+      return 'notfound';
+    }
+    return 'landing';
+  });
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [legalKind, setLegalKind] = useState<'privacy' | 'terms' | null>(null);
+
+  const [templates, setTemplates] = useState<PlanTemplate[]>([]);
+  const [user, setUser] = useState<UserProfile | null>(null);
+  const [projects, setProjects] = useState<ProjectSummary[]>([]);
+  const [preferences, setPreferences] = useState<EditorPreferences>(DEFAULT_GUEST_PREFS);
+  const [activeProjectData, setActiveProjectData] = useState<FullProject | null>(null);
+  const [isGuestEditor, setIsGuestEditor] = useState(false);
+
+  const [loadingDash, setLoadingDash] = useState(false);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
+  const notify = useCallback((tone: ToastMessage['tone'], text: string) => {
+    const id = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [...prev.slice(-3), { id, tone, text }]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((t) => t.id !== id));
+    }, 4200);
+  }, []);
+

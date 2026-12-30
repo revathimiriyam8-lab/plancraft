@@ -314,3 +314,82 @@ export function renderDoorSymbol(door: DoorElement, isSelected: boolean) {
         <line x1={half} y1={-6} x2={half} y2={6} stroke={stroke} strokeWidth={1.6} />
       </g>
     );
+  }
+
+  if (door.style === 'double') {
+    const r = half;
+    return (
+      <g transform={`scale(${sx} ${sy})`}>
+        <rect x={-half} y={-7} width={door.width} height={14} fill="#FBF9F5" />
+        <line x1={-half} y1={0} x2={-half} y2={-r} stroke={stroke} strokeWidth={2} />
+        <path d={`M ${-half} ${-r} A ${r} ${r} 0 0 1 0 0`} fill="none" stroke={stroke} strokeOpacity={0.6} strokeWidth={1.1} strokeDasharray="3 3" />
+        <line x1={half} y1={0} x2={half} y2={-r} stroke={stroke} strokeWidth={2} />
+        <path d={`M ${half} ${-r} A ${r} ${r} 0 0 0 0 0`} fill="none" stroke={stroke} strokeOpacity={0.6} strokeWidth={1.1} strokeDasharray="3 3" />
+        <line x1={-half} y1={-6} x2={-half} y2={6} stroke={stroke} strokeWidth={1.6} />
+        <line x1={half} y1={-6} x2={half} y2={6} stroke={stroke} strokeWidth={1.6} />
+      </g>
+    );
+  }
+
+  // Single swing door
+  const rad = ((door.swingAngle || 90) * Math.PI) / 180;
+  const endX = -half + door.width * Math.cos(rad);
+  const endY = -door.width * Math.sin(rad);
+  return (
+    <g transform={`scale(${sx} ${sy})`}>
+      <rect x={-half} y={-7} width={door.width} height={14} fill="#FBF9F5" />
+      <line x1={-half} y1={0} x2={endX} y2={endY} stroke={stroke} strokeWidth={2.2} />
+      <path
+        d={`M ${endX} ${endY} A ${door.width} ${door.width} 0 0 1 ${half} 0`}
+        fill="none"
+        stroke={stroke}
+        strokeOpacity={0.62}
+        strokeWidth={1.1}
+        strokeDasharray="3 3"
+      />
+      <line x1={-half} y1={-6} x2={-half} y2={6} stroke={stroke} strokeWidth={1.8} />
+      <line x1={half} y1={-6} x2={half} y2={6} stroke={stroke} strokeWidth={1.8} />
+    </g>
+  );
+}
+
+export function renderWindowSymbol(win: WindowElement, isSelected: boolean) {
+  const half = win.width / 2;
+  const h = Math.max(10, win.thickness + 2);
+  const hh = h / 2;
+  const stroke = isSelected ? '#B9664D' : '#282A29';
+  const glass = isSelected ? '#B9664D' : '#6A8390';
+
+  if (win.style === 'bay') {
+    return (
+      <g>
+        <rect x={-half} y={-hh} width={win.width} height={h} fill="#FBF9F5" stroke={stroke} strokeWidth={1.2} />
+        <path
+          d={`M ${-half} ${-hh} L ${-half + 14} ${-hh - 14} L ${half - 14} ${-hh - 14} L ${half} ${-hh}`}
+          fill="#EBF1F3"
+          fillOpacity={0.75}
+          stroke={stroke}
+          strokeWidth={1.6}
+        />
+        <line x1={-half + 14} y1={-hh - 10} x2={half - 14} y2={-hh - 10} stroke={glass} strokeWidth={1.4} />
+      </g>
+    );
+  }
+
+  return (
+    <g>
+      <rect x={-half} y={-hh} width={win.width} height={h} fill="#FBF9F5" stroke={stroke} strokeWidth={1.4} />
+      <line x1={-half} y1={-2} x2={half} y2={-2} stroke={glass} strokeWidth={1.5} />
+      <line x1={-half} y1={2} x2={half} y2={2} stroke={glass} strokeWidth={1.5} />
+      {win.style === 'sliding' && (
+        <line x1={0} y1={-hh} x2={0} y2={hh} stroke={stroke} strokeWidth={1.5} />
+      )}
+      {win.style === 'casement' && (
+        <>
+          <line x1={-half + 4} y1={0} x2={-half + 10} y2={-hh + 2} stroke={stroke} strokeWidth={1} strokeOpacity={0.55} />
+          <line x1={half - 4} y1={0} x2={half - 10} y2={-hh + 2} stroke={stroke} strokeWidth={1} strokeOpacity={0.55} />
+        </>
+      )}
+    </g>
+  );
+}

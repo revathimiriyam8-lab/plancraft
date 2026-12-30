@@ -201,3 +201,104 @@ export function PropertiesPanel({
                 ))}
               </div>
               <p className="caption-5 text-[#66625A] px-1">
+                Select any wall, room, door, window, or piece of furniture to inspect coordinates and properties.
+              </p>
+            </>
+          )}
+
+          {selected.length > 1 && (
+            <div className="flex flex-col gap-3">
+              <div className="p-3.5 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9]">
+                <p className="title-4 text-[#282A29] mb-1 tabular-nums">
+                  {selected.length} elements selected
+                </p>
+                <p className="caption-5 text-[#66625A]">Align, group, duplicate, or move layers</p>
+              </div>
+
+              <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9]">
+                <p className="caption-4 text-[#66625A] mb-2">Align selection</p>
+                <div className="grid grid-cols-6 gap-1">
+                  {[
+                    { mode: 'left' as const, icon: AlignLeft, label: 'Align left' },
+                    { mode: 'centerX' as const, icon: AlignCenterHorizontal, label: 'Align center X' },
+                    { mode: 'right' as const, icon: AlignRight, label: 'Align right' },
+                    { mode: 'top' as const, icon: AlignTop, label: 'Align top' },
+                    { mode: 'centerY' as const, icon: AlignCenterVertical, label: 'Align center Y' },
+                    { mode: 'bottom' as const, icon: AlignBottom, label: 'Align bottom' },
+                  ].map((a) => {
+                    const Icon = a.icon;
+                    return (
+                      <button
+                        key={a.mode}
+                        type="button"
+                        onClick={() => onAlign(a.mode)}
+                        title={a.label}
+                        aria-label={a.label}
+                        className="p-2 rounded-md bg-[#F5F2EB] hover:bg-[#EAE6DC] flex items-center justify-center"
+                      >
+                        <Icon size={15} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                <button
+                  type="button"
+                  onClick={onToggleGroup}
+                  className="w-full py-2 px-3 rounded-lg bg-[#282A29] text-[#FBF9F5] button-xsm"
+                >
+                  {hasGroup ? 'Ungroup elements' : 'Group selection'}
+                </button>
+                <select
+                  defaultValue=""
+                  onChange={(e) => {
+                    if (e.target.value) onMoveSelectedToLayer(e.target.value);
+                    e.target.value = '';
+                  }}
+                  className="w-full px-3 py-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] caption-2"
+                >
+                  <option value="">Move selection to layer...</option>
+                  {layers.map((l) => (
+                    <option key={l.id} value={l.id}>{l.name}</option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={onDuplicateSelected}
+                    className="py-2 px-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] button-xsm flex items-center justify-center gap-1"
+                  >
+                    <Copy size={14} /> Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDeleteSelected}
+                    className="py-2 px-2 rounded-lg bg-[#F8E5E3] border border-[#D7A39E] text-[#9B2F2F] button-xsm flex items-center justify-center gap-1"
+                  >
+                    <Trash size={14} /> Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {single && (
+            <div className="flex flex-col gap-3">
+              {/* Element Header */}
+              <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex items-center justify-between">
+                <div>
+                  <p className="caption-4 text-[#964933] capitalize">{single.type}</p>
+                  <p className="title-4 text-[#282A29]">
+                    {single.type === 'room'
+                      ? single.label
+                      : single.type === 'furniture'
+                      ? single.label
+                      : single.type === 'label'
+                      ? 'Annotation note'
+                      : single.type === 'wall'
+                      ? `Length ${formatLength(dist(single.x1, single.y1, single.x2, single.y2), unit)}`
+                      : single.type === 'dimension'
+                      ? `Span ${formatLength(dist(single.x1, single.y1, single.x2, single.y2), unit)}`
+                      : `${single.style} ${single.type}`}

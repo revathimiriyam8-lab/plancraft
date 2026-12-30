@@ -696,3 +696,142 @@ export function EditorCanvas({
   const hTicks = useMemo(() => {
     const startWorld = Math.floor(-pan.x / zoom / rulerStepPx) * rulerStepPx;
     const endWorld = Math.ceil((containerSize.w - pan.x) / zoom / rulerStepPx) * rulerStepPx;
+    const ticks: { pos: number; label: string }[] = [];
+    for (let w = startWorld; w <= endWorld; w += rulerStepPx) {
+      const sx = w * zoom + pan.x;
+      if (sx >= 24 && sx <= containerSize.w) {
+        ticks.push({ pos: sx, label: formatShortUnit(w, preferences.unit) });
+      }
+    }
+    return ticks;
+  }, [pan.x, zoom, rulerStepPx, containerSize.w, preferences.unit]);
+
+  const vTicks = useMemo(() => {
+    const startWorld = Math.floor(-pan.y / zoom / rulerStepPx) * rulerStepPx;
+    const endWorld = Math.ceil((containerSize.h - pan.y) / zoom / rulerStepPx) * rulerStepPx;
+    const ticks: { pos: number; label: string }[] = [];
+    for (let w = startWorld; w <= endWorld; w += rulerStepPx) {
+      const sy = w * zoom + pan.y;
+      if (sy >= 24 && sy <= containerSize.h) {
+        ticks.push({ pos: sy, label: formatShortUnit(w, preferences.unit) });
+      }
+    }
+    return ticks;
+  }, [pan.y, zoom, rulerStepPx, containerSize.h, preferences.unit]);
+
+  const selectedSingle =
+    selectedIds.size === 1
+      ? visibleElements.find((el) => selectedIds.has(el.id)) ?? null
+      : null;
+
+  return (
+    <div
+      ref={containerRef}
+      onWheel={handleWheel}
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={handleDrop}
+      className={`relative w-full h-full overflow-hidden bg-[#DFDAD0] select-none touch-none ${cursorClass}`}
+    >
+      {/* Top & Left Rulers */}
+      {preferences.showRulers && (
+        <>
+          <div className="pointer-events-none absolute top-0 left-0 right-0 h-6 bg-[#F5F2EB] border-b border-[#CFC8B9] z-20 overflow-hidden">
+            {hTicks.map((t, i) => (
+              <div
+                key={i}
+                style={{ transform: `translateX(${t.pos}px)` }}
+                className="absolute top-0 bottom-0 flex flex-col justify-between"
+              >
+                <span className="pl-1 pt-0.5 text-[10px] font-medium text-[#66625A] tabular-nums leading-none">
+                  {t.label}
+                </span>
+                <span className="w-px h-2 bg-[#A69D8B]" />
+              </div>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute top-0 left-0 bottom-0 w-6 bg-[#F5F2EB] border-r border-[#CFC8B9] z-20 overflow-hidden">
+            {vTicks.map((t, i) => (
+              <div
+                key={i}
+                style={{ transform: `translateY(${t.pos}px)` }}
+                className="absolute left-0 right-0 flex items-start justify-between"
+              >
+                <span
+                  className="text-[10px] font-medium text-[#66625A] tabular-nums leading-none pt-0.5 pl-0.5"
+                  style={{ writingMode: 'vertical-rl', transform: 'rotate(180deg)' }}
+                >
+                  {t.label}
+                </span>
+                <span className="h-px w-2 bg-[#A69D8B]" />
+              </div>
+            ))}
+          </div>
+          <div className="pointer-events-none absolute top-0 left-0 w-6 h-6 bg-[#EAE6DC] border-r border-b border-[#CFC8B9] z-30 flex items-center justify-center text-[9px] font-semibold text-[#66625A]">
+            {preferences.unit}
+          </div>
+        </>
+      )}
+
+      {/* Main Drafting SVG */}
+      <svg
+        ref={svgRef}
+        className="w-full h-full block"
+        onPointerDown={handleCanvasPointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerUp}
+      >
+        <defs>
+          <pattern
+            id="pc-minor-grid"
+            width={preferences.gridSpacing}
+            height={preferences.gridSpacing}
+            patternUnits="userSpaceOnUse"
+          >
+            {preferences.gridStyle === 'dots' ? (
+              <circle cx={0} cy={0} r={1} fill="#C8C0AE" />
+            ) : (
+              <path
+                d={`M ${preferences.gridSpacing} 0 L 0 0 0 ${preferences.gridSpacing}`}
+                fill="none"
+                stroke="#E8E3D9"
+                strokeWidth="0.7"
+              />
+            )}
+          </pattern>
+          <pattern
+            id="pc-major-grid"
+            width={preferences.gridSpacing * 5}
+            height={preferences.gridSpacing * 5}
+            patternUnits="userSpaceOnUse"
+          >
+            {preferences.gridStyle === 'dots' ? (
+              <circle cx={0} cy={0} r={1.6} fill="#A69D8B" />
+            ) : (
+              <path
+                d={`M ${preferences.gridSpacing * 5} 0 L 0 0 0 ${preferences.gridSpacing * 5}`}
+                fill="none"
+                stroke="#D4CEC0"
+                strokeWidth="1"
+              />
+            )}
+          </pattern>
+        </defs>
+
+        <g transform={`translate(${pan.x} ${pan.y}) scale(${zoom})`}>
+          {/* Architectural Sheet Paper */}
+          <rect
+            x={0}
+            y={0}
+            width={page.width}
+            height={page.height}
+            fill={page.backgroundColor || '#FBF9F5'}
+            stroke="#C8C0AE"
+            strokeWidth={1.2}
+          />
+
+          {/* Grid Layer */}
+          {preferences.showGrid && (
+            <g data-grid-layer="true" pointerEvents="none">
+              <rect x={0} y={0} width={page.width} height={page.height} fill="url(#pc-minor-grid)" />
+              <rect x={0} y={0} width={page.width} height={page.height} fill="url(#pc-major-grid)" />

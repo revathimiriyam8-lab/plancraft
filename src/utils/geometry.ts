@@ -147,3 +147,78 @@ export function findNearestWallAttachment(
   for (const el of elements) {
     if (el.type !== 'wall') continue;
     const proj = projectPointToSegment(px, py, el.x1, el.y1, el.x2, el.y2);
+    if (proj.distance <= maxDistance && (!best || proj.distance < best.distance)) {
+      best = { x: proj.x, y: proj.y, rotation: Math.round(proj.angle), wall: el, distance: proj.distance };
+    }
+  }
+  return best ? { x: best.x, y: best.y, rotation: best.rotation, wall: best.wall } : null;
+}
+
+export function orthogonalize(x1: number, y1: number, x2: number, y2: number): { x: number; y: number } {
+  const dx = Math.abs(x2 - x1);
+  const dy = Math.abs(y2 - y1);
+  if (dx >= dy) {
+    return { x: x2, y: y1 };
+  }
+  return { x: x1, y: y2 };
+}
+
+export interface BBox {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export function getElementBBox(el: FloorPlanElement): BBox {
+  if (el.type === 'wall' || el.type === 'dimension') {
+    const minX = Math.min(el.x1, el.x2);
+    const minY = Math.min(el.y1, el.y2);
+    return {
+      x: minX,
+      y: minY,
+      width: Math.max(8, Math.abs(el.x2 - el.x1)),
+      height: Math.max(8, Math.abs(el.y2 - el.y1)),
+    };
+  }
+  if (el.type === 'door' || el.type === 'window') {
+    const half = el.width / 2;
+    const h = el.type === 'door' ? el.width : Math.max(12, el.thickness + 4);
+    return {
+      x: el.x - half,
+      y: el.y - h / 2,
+      width: el.width,
+      height: h,
+    };
+  }
+  if (el.type === 'label') {
+    const estWidth = Math.max(60, el.text.length * (el.fontSize * 0.56));
+    return {
+      x: el.x,
+      y: el.y - el.fontSize,
+      width: estWidth,
+      height: el.fontSize + 6,
+    };
+  }
+  return {
+    x: el.x,
+    y: el.y,
+    width: el.width,
+    height: el.height,
+  };
+}
+
+export function bboxesIntersect(a: BBox, b: BBox): boolean {
+  return a.x <= b.x + b.width && a.x + a.width >= b.x && a.y <= b.y + b.height && a.y + a.height >= b.y;
+}
+
+export function translateElement(el: FloorPlanElement, dx: number, dy: number): FloorPlanElement {
+  if (el.type === 'wall' || el.type === 'dimension') {
+    return { ...el, x1: el.x1 + dx, y1: el.y1 + dy, x2: el.x2 + dx, y2: el.y2 + dy };
+  }
+  return { ...el, x: el.x + dx, y: el.y + dy };
+}
+
+export function alignElements(
+  elements: FloorPlanElement[],
+  selectedIds: Set<string>,

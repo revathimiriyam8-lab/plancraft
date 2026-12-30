@@ -1254,3 +1254,142 @@ export function EditorCanvas({
                     <circle
                       key={end}
                       cx={cx}
+                      cy={cy}
+                      r={7}
+                      fill="#FBF9F5"
+                      stroke="#9E4F38"
+                      strokeWidth={2}
+                      className="cursor-pointer"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        svgRef.current?.setPointerCapture(e.pointerId);
+                        setInteraction(
+                          selectedSingle.type === 'wall'
+                            ? { kind: 'wallEnd', id: selectedSingle.id, end, orig: selectedSingle }
+                            : { kind: 'dimEnd', id: selectedSingle.id, end, orig: selectedSingle }
+                        );
+                      }}
+                    />
+                  );
+                })}
+              </g>
+            )}
+
+            {/* Resize & Rotate Handles for Selected Room / Furniture */}
+            {selectedSingle && (selectedSingle.type === 'room' || selectedSingle.type === 'furniture') && !selectedSingle.locked && (
+              <g>
+                {([
+                  { key: 'nw' as const, x: selectedSingle.x, y: selectedSingle.y, cursor: 'cursor-nwse-resize' },
+                  { key: 'ne' as const, x: selectedSingle.x + selectedSingle.width, y: selectedSingle.y, cursor: 'cursor-nesw-resize' },
+                  { key: 'sw' as const, x: selectedSingle.x, y: selectedSingle.y + selectedSingle.height, cursor: 'cursor-nesw-resize' },
+                  { key: 'se' as const, x: selectedSingle.x + selectedSingle.width, y: selectedSingle.y + selectedSingle.height, cursor: 'cursor-nwse-resize' },
+                ]).map((h) => (
+                  <rect
+                    key={h.key}
+                    x={h.x - 5}
+                    y={h.y - 5}
+                    width={10}
+                    height={10}
+                    rx={2}
+                    fill="#FBF9F5"
+                    stroke="#9E4F38"
+                    strokeWidth={1.8}
+                    className={h.cursor}
+                    onPointerDown={(e) => {
+                      e.stopPropagation();
+                      svgRef.current?.setPointerCapture(e.pointerId);
+                      setInteraction({
+                        kind: 'resizeBox',
+                        id: selectedSingle.id,
+                        corner: h.key,
+                        orig: selectedSingle,
+                      });
+                    }}
+                  />
+                ))}
+                {selectedSingle.type === 'furniture' && (
+                  <g>
+                    <line
+                      x1={selectedSingle.x + selectedSingle.width / 2}
+                      y1={selectedSingle.y}
+                      x2={selectedSingle.x + selectedSingle.width / 2}
+                      y2={selectedSingle.y - 22}
+                      stroke="#9E4F38"
+                      strokeWidth={1.4}
+                    />
+                    <circle
+                      cx={selectedSingle.x + selectedSingle.width / 2}
+                      cy={selectedSingle.y - 24}
+                      r={6}
+                      fill="#9E4F38"
+                      stroke="#FBF9F5"
+                      strokeWidth={1.8}
+                      className="cursor-grab"
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        svgRef.current?.setPointerCapture(e.pointerId);
+                        setInteraction({
+                          kind: 'rotate',
+                          id: selectedSingle.id,
+                          cx: selectedSingle.x + selectedSingle.width / 2,
+                          cy: selectedSingle.y + selectedSingle.height / 2,
+                          orig: selectedSingle,
+                        });
+                      }}
+                    />
+                  </g>
+                )}
+              </g>
+            )}
+
+            {/* Rotate Handle for Selected Door / Window */}
+            {selectedSingle && (selectedSingle.type === 'door' || selectedSingle.type === 'window') && !selectedSingle.locked && (
+              <g>
+                <circle
+                  cx={selectedSingle.x}
+                  cy={selectedSingle.y - Math.max(30, selectedSingle.width * 0.55)}
+                  r={6.5}
+                  fill="#9E4F38"
+                  stroke="#FBF9F5"
+                  strokeWidth={1.8}
+                  className="cursor-grab"
+                  onPointerDown={(e) => {
+                    e.stopPropagation();
+                    svgRef.current?.setPointerCapture(e.pointerId);
+                    setInteraction({
+                      kind: 'rotate',
+                      id: selectedSingle.id,
+                      cx: selectedSingle.x,
+                      cy: selectedSingle.y,
+                      orig: selectedSingle,
+                    });
+                  }}
+                />
+              </g>
+            )}
+          </g>
+        </g>
+      </svg>
+
+      {/* Inline Room / Annotation Text Editor */}
+      {editingText && (
+        <input
+          type="text"
+          value={editingText.value}
+          autoFocus
+          onChange={(e) => setEditingText({ ...editingText, value: e.target.value })}
+          onBlur={commitInlineEdit}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') commitInlineEdit();
+            if (e.key === 'Escape') setEditingText(null);
+          }}
+          style={{
+            left: `${Math.max(40, Math.min(containerSize.w - 180, editingText.x * zoom + pan.x - 75))}px`,
+            top: `${Math.max(40, Math.min(containerSize.h - 48, editingText.y * zoom + pan.y - 16))}px`,
+          }}
+          className="absolute z-40 w-38 px-2.5 py-1 rounded-md bg-[#FBF9F5] border-2 border-[#9E4F38] caption-1 text-[#282A29] text-center shadow-sm"
+        />
+      )}
+    </div>
+  );
+}

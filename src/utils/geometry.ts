@@ -73,3 +73,77 @@ export function snapPoint(
   elements: FloorPlanElement[],
   options: {
     gridSpacing: number;
+    snapToGrid: boolean;
+    snapToWalls: boolean;
+    threshold?: number;
+    ignoreIds?: Set<string>;
+  }
+): SnapResult {
+  const threshold = options.threshold ?? 14;
+  let bestX = rawX;
+  let bestY = rawY;
+  let bestDist = threshold;
+  let snappedToWall = false;
+  let guide: SnapGuide | undefined;
+
+  if (options.snapToWalls) {
+    for (const el of elements) {
+      if (options.ignoreIds?.has(el.id)) continue;
+      if (el.type === 'wall') {
+        const candidates = [
+          { x: el.x1, y: el.y1, label: 'Endpoint' },
+          { x: el.x2, y: el.y2, label: 'Endpoint' },
+          { x: (el.x1 + el.x2) / 2, y: (el.y1 + el.y2) / 2, label: 'Midpoint' },
+        ];
+        for (const c of candidates) {
+          const d = dist(rawX, rawY, c.x, c.y);
+          if (d < bestDist) {
+            bestDist = d;
+            bestX = c.x;
+            bestY = c.y;
+            snappedToWall = true;
+            guide = { x1: c.x - 10, y1: c.y, x2: c.x + 10, y2: c.y, label: c.label };
+          }
+        }
+      }
+    }
+  }
+
+  if (!snappedToWall && options.snapToGrid) {
+    bestX = snapValue(rawX, options.gridSpacing, true);
+    bestY = snapValue(rawY, options.gridSpacing, true);
+  }
+
+  return { x: bestX, y: bestY, snappedToWall, guide };
+}
+
+export function projectPointToSegment(
+  px: number,
+  py: number,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number
+) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const lenSq = dx * dx + dy * dy;
+  if (lenSq === 0) return { x: x1, y: y1, t: 0, distance: dist(px, py, x1, y1), angle: 0 };
+  let t = ((px - x1) * dx + (py - y1) * dy) / lenSq;
+  t = Math.max(0.08, Math.min(0.92, t));
+  const projX = x1 + t * dx;
+  const projY = y1 + t * dy;
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return { x: projX, y: projY, t, distance: dist(px, py, projX, projY), angle };
+}
+
+export function findNearestWallAttachment(
+  px: number,
+  py: number,
+  elements: FloorPlanElement[],
+  maxDistance = 36
+): { x: number; y: number; rotation: number; wall: WallElement } | null {
+  let best: { x: number; y: number; rotation: number; wall: WallElement; distance: number } | null = null;
+  for (const el of elements) {
+    if (el.type !== 'wall') continue;
+    const proj = projectPointToSegment(px, py, el.x1, el.y1, el.x2, el.y2);

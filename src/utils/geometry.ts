@@ -222,3 +222,77 @@ export function translateElement(el: FloorPlanElement, dx: number, dy: number): 
 export function alignElements(
   elements: FloorPlanElement[],
   selectedIds: Set<string>,
+  mode: 'left' | 'right' | 'centerX' | 'top' | 'bottom' | 'centerY'
+): FloorPlanElement[] {
+  const targets = elements.filter((el) => selectedIds.has(el.id) && !el.locked);
+  if (targets.length < 2) return elements;
+
+  const boxes = targets.map((el) => ({ id: el.id, box: getElementBBox(el) }));
+  const minX = Math.min(...boxes.map((b) => b.box.x));
+  const maxX = Math.max(...boxes.map((b) => b.box.x + b.box.width));
+  const minY = Math.min(...boxes.map((b) => b.box.y));
+  const maxY = Math.max(...boxes.map((b) => b.box.y + b.box.height));
+  const midX = (minX + maxX) / 2;
+  const midY = (minY + maxY) / 2;
+
+  const deltas = new Map<string, { dx: number; dy: number }>();
+  for (const { id, box } of boxes) {
+    let dx = 0;
+    let dy = 0;
+    if (mode === 'left') dx = minX - box.x;
+    if (mode === 'right') dx = maxX - (box.x + box.width);
+    if (mode === 'centerX') dx = midX - (box.x + box.width / 2);
+    if (mode === 'top') dy = minY - box.y;
+    if (mode === 'bottom') dy = maxY - (box.y + box.height);
+    if (mode === 'centerY') dy = midY - (box.y + box.height / 2);
+    deltas.set(id, { dx, dy });
+  }
+
+  return elements.map((el) => {
+    const delta = deltas.get(el.id);
+    if (!delta) return el;
+    return translateElement(el, delta.dx, delta.dy);
+  });
+}
+
+export function formatRelativeDate(iso: string): string {
+  const time = new Date(iso).getTime();
+  if (Number.isNaN(time)) return 'Recently';
+  const diffMin = Math.floor((Date.now() - time) / 60000);
+  if (diffMin < 1) return 'Just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours}h ago`;
+  const diffDays = Math.floor(diffHours / 24);
+  if (diffDays < 7) return `${diffDays}d ago`;
+  return new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export function computeTotalArea(elements: FloorPlanElement[]): number {
+  return elements.reduce((sum, el) => {
+    if (el.type === 'room') {
+      return sum + Math.abs(el.width * el.height);
+    }
+    return sum;
+  }, 0);
+}
+
+export function uid(prefix: string): string {
+  return `${prefix}-${Math.random().toString(36).slice(2, 9)}-${Date.now().toString(36).slice(-3)}`;
+}
+
+export const ROOM_SWATCHES = [
+  { name: 'Warm White', value: '#F4F1EA' },
+  { name: 'Light Stone', value: '#EAE6DC' },
+  { name: 'Sage Mist', value: '#E8EEE5' },
+  { name: 'Soft Clay', value: '#F3EAE5' },
+  { name: 'Pale Slate', value: '#E9ECF0' },
+  { name: 'Sand Linen', value: '#EFE8D8' },
+];
+
+export const WALL_SWATCHES = [
+  { name: 'Graphite', value: '#282A29' },
+  { name: 'Deep Stone', value: '#4D4B46' },
+  { name: 'Terracotta', value: '#9E4F38' },
+  { name: 'Muted Sage', value: '#5F6D59' },
+];

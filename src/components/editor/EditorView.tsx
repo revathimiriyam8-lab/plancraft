@@ -210,3 +210,108 @@ export function EditorView({
         setSaveState('dirty');
         if (!opts?.silent) {
           onNotify('error', err instanceof Error ? err.message : 'Save failed.');
+        }
+      }
+    },
+    [pages, layers, elements, persistLocalDraft, isGuest, project.id, project.name, project.scale, preferences.unit, preferences.gridSpacing, preferences.defaultWallThickness, draftKey, onNotify]
+  );
+
+  // Debounced autosave
+  useEffect(() => {
+    if (saveState !== 'dirty') return;
+    if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    saveTimerRef.current = window.setTimeout(() => {
+      performSave(pages, layers, elements, { silent: true });
+    }, isGuest ? 800 : Math.max(2000, preferences.autosaveSeconds * 1000));
+    return () => {
+      if (saveTimerRef.current) window.clearTimeout(saveTimerRef.current);
+    };
+  }, [saveState, pages, layers, elements, isGuest, preferences.autosaveSeconds, performSave]);
+
+  const commitElements = useCallback(
+    (nextPageElements: FloorPlanElement[], pushHistory = true) => {
+      const otherPages = elements.filter((el) => el.pageId !== activePage.id);
+      const merged = [...otherPages, ...nextPageElements];
+      if (pushHistory) {
+        setPast((p) => [...p.slice(-59), elements]);
+        setFuture([]);
+      }
+      setElements(merged);
+      setSaveState('dirty');
+      persistLocalDraft(pages, layers, merged);
+    },
+    [elements, activePage.id, pages, layers, persistLocalDraft]
+  );
+
+  const handleUndo = useCallback(() => {
+    if (past.length === 0) return;
+    const prev = past[past.length - 1];
+    setPast((p) => p.slice(0, -1));
+    setFuture((f) => [elements, ...f.slice(0, 59)]);
+    setElements(prev);
+    setSelectedIds(new Set());
+    setSaveState('dirty');
+  }, [past, elements]);
+
+  const handleRedo = useCallback(() => {
+    if (future.length === 0) return;
+    const next = future[0];
+    setFuture((f) => f.slice(1));
+    setPast((p) => [...p.slice(-59), elements]);
+    setElements(next);
+    setSelectedIds(new Set());
+    setSaveState('dirty');
+  }, [future, elements]);
+
+  const handleUpdateElement = (id: string, patch: Partial<FloorPlanElement>) => {
+    const next = pageElements.map((el) =>
+      el.id === id ? ({ ...el, ...patch } as FloorPlanElement) : el
+    );
+    commitElements(next, true);
+  };
+
+  const handleDeleteSelected = useCallback(() => {
+    if (selectedIds.size === 0) return;
+    const lockedLayerIds = new Set(layers.filter((l) => l.locked).map((l) => l.id));
+    const next = pageElements.filter(
+      (el) => !(selectedIds.has(el.id) && !el.locked && !lockedLayerIds.has(el.layerId))
+    );
+    if (next.length !== pageElements.length) {
+      commitElements(next, true);
+      setSelectedIds(new Set());
+    }
+  }, [selectedIds, layers, pageElements, commitElements]);
+
+  const handleDuplicateSelected = useCallback(() => {
+    if (selectedIds.size === 0) return;
+    const clones: FloorPlanElement[] = [];
+    const newIds = new Set<string>();
+    const groupMap = new Map<string, string>();
+
+    for (const el of pageElements) {
+      if (!selectedIds.has(el.id)) continue;
+      const moved = translateElement(el, 24, 24);
+      const id = uid(el.type);
+      let groupId: string | undefined;
+      if (el.groupId) {
+        if (!groupMap.has(el.groupId)) groupMap.set(el.groupId, uid('grp'));
+        groupId = groupMap.get(el.groupId);
+      }
+      clones.push({ ...moved, id, groupId });
+      newIds.add(id);
+    }
+
+    if (clones.length > 0) {
+      commitElements([...pageElements, ...clones], true);
+      setSelectedIds(newIds);
+    }
+  }, [selectedIds, pageElements, commitElements]);
+
+  const handleToggleGroup = useCallback(() => {
+    if (selectedIds.size < 2) return;
+    const targets = pageElements.filter((el) => selectedIds.has(el.id));
+    const alreadyGrouped = targets.every((el) => el.groupId && el.groupId === targets[0].groupId);
+    const nextGroupId = alreadyGrouped ? undefined : uid('grp');
+    const next = pageElements.map((el) =>
+      selectedIds.has(el.id) ? { ...el, groupId: nextGroupId } : el
+    );

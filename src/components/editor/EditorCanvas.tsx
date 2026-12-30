@@ -277,3 +277,143 @@ export function EditorCanvas({
         type: 'label',
         x: snapped.x,
         y: snapped.y,
+        text: 'Note',
+        fontSize: 14,
+        rotation: 0,
+        color: '#282A29',
+      };
+      onCommitElements([...elements, newLabel], true);
+      onSelectionChange(new Set([newLabel.id]));
+      setEditingText({ id: newLabel.id, value: 'Note', x: snapped.x, y: snapped.y, field: 'text' });
+      onToolReset?.();
+      return;
+    }
+
+    // Select mode marquee on empty canvas
+    e.currentTarget.setPointerCapture(e.pointerId);
+    if (!e.shiftKey) {
+      onSelectionChange(new Set());
+    }
+    setInteraction({
+      kind: 'marquee',
+      x1: raw.x,
+      y1: raw.y,
+      x2: raw.x,
+      y2: raw.y,
+      additive: e.shiftKey,
+    });
+  };
+
+  const handleElementPointerDown = (e: ReactPointerEvent, el: FloorPlanElement) => {
+    if (spaceDown || tool !== 'select') return;
+    if (el.locked || !isLayerEditable(el.layerId)) return;
+    e.stopPropagation();
+
+    const targetIds = new Set(selectedIds);
+    const groupMembers = el.groupId
+      ? elements.filter((item) => item.groupId === el.groupId && !item.locked && isLayerEditable(item.layerId))
+      : [el];
+
+    if (e.shiftKey) {
+      if (targetIds.has(el.id)) {
+        groupMembers.forEach((m) => targetIds.delete(m.id));
+      } else {
+        groupMembers.forEach((m) => targetIds.add(m.id));
+      }
+      onSelectionChange(targetIds);
+      return;
+    }
+
+    const activeIds = targetIds.has(el.id) ? targetIds : new Set(groupMembers.map((m) => m.id));
+    onSelectionChange(activeIds);
+
+    const raw = toWorld(e.clientX, e.clientY);
+    const initialMap = new Map<string, FloorPlanElement>();
+    elements.forEach((item) => {
+      if (activeIds.has(item.id) && !item.locked && isLayerEditable(item.layerId)) {
+        initialMap.set(item.id, item);
+      }
+    });
+
+    svgRef.current?.setPointerCapture(e.pointerId);
+    setInteraction({
+      kind: 'move',
+      startX: raw.x,
+      startY: raw.y,
+      initialMap,
+      moved: false,
+    });
+  };
+
+  const handlePointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const raw = toWorld(e.clientX, e.clientY);
+    onCursorMove({ x: Math.round(raw.x), y: Math.round(raw.y) });
+    setHoverPoint(raw);
+
+    if (interaction.kind === 'none') {
+      if (tool === 'wall' || tool === 'room' || tool === 'dimension') {
+        const s = snapPoint(raw.x, raw.y, elements, {
+          gridSpacing: preferences.gridSpacing,
+          snapToGrid: preferences.snapToGrid,
+          snapToWalls: preferences.snapToWalls,
+        });
+        setSnapGuide(s.guide ?? null);
+      } else {
+        setSnapGuide(null);
+      }
+      return;
+    }
+
+    if (interaction.kind === 'pan') {
+      onPanChange({
+        x: interaction.origPanX + (e.clientX - interaction.startX),
+        y: interaction.origPanY + (e.clientY - interaction.startY),
+      });
+      return;
+    }
+
+    if (interaction.kind === 'marquee') {
+      setInteraction({ ...interaction, x2: raw.x, y2: raw.y });
+      return;
+    }
+
+    if (interaction.kind === 'drawWall') {
+      const s = snapPoint(raw.x, raw.y, elements, {
+        gridSpacing: preferences.gridSpacing,
+        snapToGrid: preferences.snapToGrid,
+        snapToWalls: preferences.snapToWalls,
+      });
+      let x2 = s.x;
+      let y2 = s.y;
+      if (e.shiftKey) {
+        const ortho = orthogonalize(interaction.x1, interaction.y1, x2, y2);
+        x2 = ortho.x;
+        y2 = ortho.y;
+      }
+      setSnapGuide(s.guide ?? null);
+      setInteraction({ ...interaction, x2, y2 });
+      return;
+    }
+
+    if (interaction.kind === 'drawRoom' || interaction.kind === 'drawDimension') {
+      const s = snapPoint(raw.x, raw.y, elements, {
+        gridSpacing: preferences.gridSpacing,
+        snapToGrid: preferences.snapToGrid,
+        snapToWalls: preferences.snapToWalls,
+      });
+      setSnapGuide(s.guide ?? null);
+      setInteraction({ ...interaction, x2: s.x, y2: s.y });
+      return;
+    }
+
+    if (interaction.kind === 'move') {
+      const rawDx = raw.x - interaction.startX;
+      const rawDy = raw.y - interaction.startY;
+      const dx = preferences.snapToGrid
+        ? Math.round(rawDx / preferences.gridSpacing) * preferences.gridSpacing
+        : Math.round(rawDx);
+      const dy = preferences.snapToGrid
+        ? Math.round(rawDy / preferences.gridSpacing) * preferences.gridSpacing
+        : Math.round(rawDy);
+
+      if (dx === 0 && dy === 0 && !interaction.moved) return;

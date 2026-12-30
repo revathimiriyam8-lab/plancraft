@@ -527,3 +527,108 @@ export function EditorView({
             <ArrowCounterClockwise size={16} />
           </button>
           <button
+            type="button"
+            onClick={handleRedo}
+            disabled={future.length === 0}
+            title="Redo (Ctrl+Y)"
+            aria-label="Redo"
+            className="p-2 rounded-lg hover:bg-[#EAE6DC] disabled:opacity-35"
+          >
+            <ArrowClockwise size={16} />
+          </button>
+
+          <div className="w-px h-5 bg-[#D4CEC0] mx-1" />
+
+          <button
+            type="button"
+            onClick={() => handlePrefsPatch({ unit: preferences.unit === 'ft' ? 'm' : 'ft' })}
+            title="Switch measurement unit"
+            className="px-2.5 py-1.5 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] caption-3 hover:bg-[#EAE6DC] tabular-nums"
+          >
+            {preferences.unit === 'ft' ? 'ft' : 'm'}
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePrefsPatch({ showGrid: !preferences.showGrid })}
+            title="Toggle grid"
+            aria-pressed={preferences.showGrid}
+            className={`p-2 rounded-lg border ${
+              preferences.showGrid ? 'bg-[#EAE6DC] border-[#B9B1A0]' : 'border-transparent hover:bg-[#EAE6DC]'
+            }`}
+          >
+            <GridFour size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={() => handlePrefsPatch({ snapToGrid: !preferences.snapToGrid, snapToWalls: !preferences.snapToWalls })}
+            title="Toggle snapping"
+            aria-pressed={preferences.snapToGrid}
+            className={`p-2 rounded-lg border ${
+              preferences.snapToGrid ? 'bg-[#EAE6DC] border-[#B9B1A0]' : 'border-transparent hover:bg-[#EAE6DC]'
+            }`}
+          >
+            <Magnet size={16} />
+          </button>
+
+          <div className="w-px h-5 bg-[#D4CEC0] mx-1" />
+
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.max(0.25, z - 0.12))}
+            aria-label="Zoom out"
+            className="p-2 rounded-lg hover:bg-[#EAE6DC]"
+          >
+            <MagnifyingGlassMinus size={16} />
+          </button>
+          <span className="caption-3 w-11 text-center tabular-nums">{Math.round(zoom * 100)}%</span>
+          <button
+            type="button"
+            onClick={() => setZoom((z) => Math.min(3.5, z + 0.12))}
+            aria-label="Zoom in"
+            className="p-2 rounded-lg hover:bg-[#EAE6DC]"
+          >
+            <MagnifyingGlassPlus size={16} />
+          </button>
+          <button
+            type="button"
+            onClick={handleFitView}
+            title="Reset view"
+            aria-label="Reset view"
+            className="p-2 rounded-lg hover:bg-[#EAE6DC]"
+          >
+            <CornersOut size={16} />
+          </button>
+        </div>
+
+        {/* Right: Backups, Settings, Save, Export */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowBackups(true)}
+            title="Snapshot history"
+            aria-label="Snapshot history"
+            className="hidden sm:flex p-2 rounded-lg hover:bg-[#EAE6DC]"
+          >
+            <ClockCounterClockwise size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            title="Drafting settings"
+            aria-label="Drafting settings"
+            className="p-2 rounded-lg hover:bg-[#EAE6DC]"
+          >
+            <GearSix size={17} />
+          </button>
+          <button
+            type="button"
+            onClick={() => performSave(pages, layers, elements, { createBackup: !isGuest, reason: 'Manual save' })}
+            className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#EAE6DC] hover:bg-[#DDD7C9] text-[#282A29] button-xsm"
+          >
+            <FloppyDisk size={15} />
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowExport(true)}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9E4F38] hover:bg-[#87412D] text-[#FBF9F5] button-xsm"

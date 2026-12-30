@@ -112,3 +112,59 @@ export function verifyCsrfForCookieMutation(req: Request, res: Response, next: N
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') {
     return next();
   }
+  const hasCustomHeader = req.headers['x-requested-with'] === 'PlanCraft';
+  if (hasCustomHeader) {
+    return next();
+  }
+  const origin = req.headers.origin;
+  const host = (req.headers['x-forwarded-host'] as string) || req.headers.host;
+  if (origin && host) {
+    try {
+      const originHost = new URL(origin).host;
+      if (originHost === host.split(',')[0].trim()) {
+        return next();
+      }
+    } catch {
+      // fall through to deny
+    }
+  }
+  return res.status(403).json({ error: 'Request origin could not be verified.' });
+}
+
+export function attachUser(req: AuthenticatedRequest, _res: Response, next: NextFunction) {
+  const cookies = parseCookies(req.headers.cookie);
+  const rawToken = cookies[SESSION_COOKIE_NAME];
+  if (!rawToken) return next();
+
+  const tokenHash = hashToken(rawToken);
+  const now = Date.now();
+  const session = getSessions().find(
+    (s) => s.tokenHash === tokenHash && new Date(s.expiresAt).getTime() > now
+  );
+  if (!session) return next();
+
+  const user = getUsers().find((u) => u.id === session.userId);
+  if (!user) return next();
+
+  req.user = user;
+  req.sessionTokenHash = tokenHash;
+  next();
+}
+
+export function requireAuth(req: AuthenticatedRequest, res: Response, next: NextFunction) {
+  if (!req.user) {
+    return res.status(401).json({ error: 'Please sign in to access this workspace.' });
+  }
+  next();
+}
+
+export function toPublicUser(user: StoredUser) {
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    studioName: user.studioName,
+    role: user.role,
+    createdAt: user.createdAt,
+  };
+}

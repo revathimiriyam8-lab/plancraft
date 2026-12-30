@@ -172,3 +172,90 @@ export function ToolLibraryPanel({
                 <span>Generate perimeter walls</span>
               </label>
               <p className="caption-5 text-[#66625A]">
+                Drag a rectangle to create a labeled room zone with automatic floor area.
+              </p>
+            </div>
+          )}
+
+          {tool === 'door' && (
+            <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-2">
+              <p className="caption-3 text-[#282A29]">Door style</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['single', 'double', 'sliding', 'pocket'] as DoorStyle[]).map((style) => (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() => onDoorStyleChange(style)}
+                    className={`py-1.5 px-2 rounded-md caption-4 capitalize border ${
+                      doorStyle === style
+                        ? 'bg-[#282A29] border-[#282A29] text-[#FBF9F5]'
+                        : 'bg-[#F5F2EB] border-[#DDD7C9] text-[#282A29]'
+                    }`}
+                  >
+                    {style}
+                  </button>
+                ))}
+              </div>
+              <p className="caption-5 text-[#66625A]">
+                Click near any wall to snap and align automatically.
+              </p>
+            </div>
+          )}
+
+          {tool === 'window' && (
+            <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-2">
+              <p className="caption-3 text-[#282A29]">Window style</p>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(['casement', 'fixed', 'sliding', 'bay'] as WindowStyle[]).map((style) => (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() => onWindowStyleChange(style)}
+                    className={`py-1.5 px-2 rounded-md caption-4 capitalize border ${
+                      windowStyle === style
+                        ? 'bg-[#282A29] border-[#282A29] text-[#FBF9F5]'
+                        : 'bg-[#F5F2EB] border-[#DDD7C9] text-[#282A29]'
+                    }`}
+                  >
+                    {style}
+                  </button>
+                ))}
+              </div>
+              <p className="caption-5 text-[#66625A]">
+                Click on a wall segment to insert glazing aligned to the wall.
+              </p>
+            </div>
+          )}
+
+          {/* Quick Furniture Shortcut */}
+          <div>
+            <div className="flex items-center justify-between mb-2 px-1">
+              <p className="caption-4 text-[#66625A]">Quick fixtures</p>
+              <button
+                type="button"
+                onClick={() => setSection('furniture')}
+                className="caption-4 text-[#964933] hover:underline"
+              >
+                View all
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-1.5">
+              {FURNITURE_CATALOG.filter((f) =>
+                ['bed_queen', 'sofa_3', 'dining_table', 'kitchen_island', 'bathtub', 'desk'].includes(f.kind)
+              ).map((item) => (
+                <button
+                  key={item.kind}
+                  type="button"
+                  onClick={() => onInsertFurniture(item)}
+                  className="p-2 rounded-lg bg-[#FBF9F5] border border-[#DDD7C9] hover:border-[#9E4F38] transition-colors flex flex-col items-center gap-1.5"
+                >
+                  <svg
+                    viewBox={`-10 -10 ${item.width + 20} ${item.height + 20}`}
+                    className="w-full h-10"
+                    aria-hidden="true"
+                  >
+                    {renderFurnitureSymbol(item)}
+                  </svg>
+                  <span className="caption-5 text-[#282A29] truncate w-full text-center">
+                    {item.name}
+                  </span>

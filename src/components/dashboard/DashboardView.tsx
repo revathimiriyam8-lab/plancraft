@@ -418,3 +418,107 @@ export function DashboardView({
                       className="px-4 py-2 rounded-lg bg-[#EAE6DC] text-[#282A29] button-sm hover:bg-[#DDD7C9]"
                     >
                       Browse templates
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {filteredProjects.map((project) => (
+                    <article
+                      key={project.id}
+                      className="rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-2 flex flex-col hover:border-[#B9B1A0] transition-colors duration-300"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onOpenProject(project.id)}
+                        className="h-44 w-full rounded-lg overflow-hidden border border-[#E2DCD0] block text-left"
+                      >
+                        <PlanThumbnail elements={project.previewElements ?? []} />
+                      </button>
+                      <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                        <div>
+                          <p className="caption-4 text-[#66625A] mb-1 tabular-nums">
+                            {project.category} · {formatArea(project.totalAreaPx, project.unit)}
+                          </p>
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project.id)}
+                            className="title-2 text-[#282A29] hover:text-[#964933] transition-colors text-left block w-full truncate"
+                          >
+                            {project.name}
+                          </button>
+                          <p className="caption-5 text-[#7A7264] mt-1 tabular-nums">
+                            Updated {formatRelativeDate(project.updatedAt)} · {project.elementCount} items
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#E2DCD0]">
+                          <button
+                            type="button"
+                            onClick={() => onOpenProject(project.id)}
+                            className="px-3 py-1.5 rounded-md bg-[#282A29] text-[#FBF9F5] hover:bg-[#1B1C1B] button-xsm transition-colors"
+                          >
+                            Open editor
+                          </button>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setRenaming(project);
+                                setRenameValue(project.name);
+                              }}
+                              title="Rename project"
+                              aria-label={`Rename ${project.name}`}
+                              className="p-1.5 rounded-md text-[#4D4B46] hover:bg-[#EAE6DC]"
+                            >
+                              <PencilSimple size={15} />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDuplicate(project)}
+                              title="Duplicate project"
+                              aria-label={`Duplicate ${project.name}`}
+                              className="p-1.5 rounded-md text-[#4D4B46] hover:bg-[#EAE6DC]"
+                            >
+                              <Copy size={15} />
+                            </button>
+                            <a
+                              href={`/api/projects/${project.id}/export`}
+                              title="Download JSON backup"
+                              aria-label={`Export ${project.name} JSON`}
+                              className="p-1.5 rounded-md text-[#4D4B46] hover:bg-[#EAE6DC]"
+                            >
+                              <DownloadSimple size={15} />
+                            </a>
+                            <button
+                              type="button"
+                              onClick={() => setDeleting(project)}
+                              title="Delete project"
+                              aria-label={`Delete ${project.name}`}
+                              className="p-1.5 rounded-md text-[#9B2F2F] hover:bg-[#F8E5E3]"
+                            >
+                              <Trash size={15} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </>
+          )}
+
+          {tab === 'templates' && (
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-[#DFDAD0] overflow-x-auto">
+                  {['All', 'Residential', 'Apartment', 'Studio', 'Office', 'Commercial'].map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat)}
+                      className={`px-3 py-1.5 rounded-md button-xsm whitespace-nowrap shrink-0 transition-colors ${
+                        categoryFilter === cat
+                          ? 'bg-[#FBF9F5] text-[#282A29]'
+                          : 'text-[#5B554B] hover:text-[#282A29]'

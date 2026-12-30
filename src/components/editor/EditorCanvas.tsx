@@ -835,3 +835,143 @@ export function EditorCanvas({
             <g data-grid-layer="true" pointerEvents="none">
               <rect x={0} y={0} width={page.width} height={page.height} fill="url(#pc-minor-grid)" />
               <rect x={0} y={0} width={page.width} height={page.height} fill="url(#pc-major-grid)" />
+            </g>
+          )}
+
+          {/* Exportable Plan Root */}
+          <g data-plan-root="true">
+            {sortedLayers.map((layer) => {
+              if (!layer.visible) return null;
+              const layerEls = visibleElements.filter((el) => el.layerId === layer.id);
+              if (layerEls.length === 0) return null;
+              return (
+                <g key={layer.id} opacity={layer.opacity}>
+                  {layerEls.map((el) => {
+                    const isSelected = selectedIds.has(el.id);
+
+                    if (el.type === 'room') {
+                      const areaText = formatArea(el.width * el.height, preferences.unit);
+                      const dimsText = `${formatLength(el.width, preferences.unit)} × ${formatLength(el.height, preferences.unit)}`;
+                      return (
+                        <g
+                          key={el.id}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            setEditingText({
+                              id: el.id,
+                              value: el.label,
+                              x: el.x + el.width / 2,
+                              y: el.y + el.height / 2,
+                              field: 'label',
+                            });
+                          }}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          <rect
+                            x={el.x}
+                            y={el.y}
+                            width={el.width}
+                            height={el.height}
+                            fill={el.fill}
+                            stroke={isSelected ? '#B9664D' : '#CFC8B9'}
+                            strokeWidth={isSelected ? 2 : 0.9}
+                          />
+                          <text
+                            x={el.x + el.width / 2}
+                            y={el.y + el.height / 2 - (el.showArea && preferences.showAreaLabels ? 8 : 0)}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fontSize={14}
+                            fontWeight={600}
+                            fill="#282A29"
+                            fontFamily="Manrope, sans-serif"
+                          >
+                            {el.label}
+                          </text>
+                          {el.showArea && preferences.showAreaLabels && (
+                            <>
+                              <text
+                                x={el.x + el.width / 2}
+                                y={el.y + el.height / 2 + 10}
+                                textAnchor="middle"
+                                dominantBaseline="middle"
+                                fontSize={11}
+                                fontWeight={500}
+                                fill="#5B554B"
+                                fontFamily="Manrope, sans-serif"
+                              >
+                                {areaText}
+                              </text>
+                              {el.width > 120 && el.height > 90 && (
+                                <text
+                                  x={el.x + el.width / 2}
+                                  y={el.y + el.height / 2 + 26}
+                                  textAnchor="middle"
+                                  dominantBaseline="middle"
+                                  fontSize={10}
+                                  fill="#7A7264"
+                                  fontFamily="Manrope, sans-serif"
+                                >
+                                  {dimsText}
+                                </text>
+                              )}
+                            </>
+                          )}
+                        </g>
+                      );
+                    }
+
+                    if (el.type === 'furniture') {
+                      const cx = el.x + el.width / 2;
+                      const cy = el.y + el.height / 2;
+                      return (
+                        <g
+                          key={el.id}
+                          transform={`translate(${cx} ${cy}) rotate(${el.rotation}) translate(${-el.width / 2} ${-el.height / 2})`}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          {isSelected && (
+                            <rect
+                              x={-4}
+                              y={-4}
+                              width={el.width + 8}
+                              height={el.height + 8}
+                              rx={4}
+                              fill="none"
+                              stroke="#B9664D"
+                              strokeWidth={1.6}
+                              strokeDasharray="4 3"
+                              data-export-ignore="true"
+                            />
+                          )}
+                          {renderFurnitureSymbol(el)}
+                        </g>
+                      );
+                    }
+
+                    if (el.type === 'wall') {
+                      const lengthLabel = formatLength(dist(el.x1, el.y1, el.x2, el.y2), preferences.unit);
+                      return (
+                        <g
+                          key={el.id}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          {/* Wider invisible hit target */}
+                          <line
+                            x1={el.x1}
+                            y1={el.y1}
+                            x2={el.x2}
+                            y2={el.y2}
+                            stroke="transparent"
+                            strokeWidth={Math.max(18, el.thickness + 10)}
+                            data-export-ignore="true"
+                          />
+                          <line
+                            x1={el.x1}
+                            y1={el.y1}
+                            x2={el.x2}
+                            y2={el.y2}
+                            stroke={isSelected ? '#9E4F38' : el.color || '#282A29'}

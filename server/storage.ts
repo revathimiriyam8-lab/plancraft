@@ -276,3 +276,72 @@ export function listProjectBackups(projectId: string): BackupEntry[] {
     .filter((f) => f.startsWith(`${safeId}_`) && f.endsWith('.json'))
     .sort()
     .reverse();
+
+  const entries: BackupEntry[] = [];
+  for (const filename of files) {
+    const fullPath = path.resolve(BACKUPS_DIR, filename);
+    if (!fullPath.startsWith(BACKUPS_DIR + path.sep)) continue;
+    const data = readJsonSync<{
+      projectId: string;
+      createdAt: string;
+      elementCount: number;
+      reason: string;
+    } | null>(fullPath, null);
+    if (data) {
+      entries.push({
+        filename,
+        projectId: data.projectId,
+        createdAt: data.createdAt,
+        elementCount: data.elementCount ?? 0,
+        reason: data.reason ?? 'Snapshot',
+      });
+    }
+  }
+  return entries;
+}
+
+export function readProjectBackup(projectId: string, filename: string) {
+  const safeId = sanitizeId(projectId);
+  const baseName = path.basename(filename);
+  if (!baseName.startsWith(`${safeId}_`) || !baseName.endsWith('.json')) {
+    return null;
+  }
+  const fullPath = path.resolve(BACKUPS_DIR, baseName);
+  if (!fullPath.startsWith(BACKUPS_DIR + path.sep)) {
+    return null;
+  }
+  return readJsonSync<{
+    projectId: string;
+    createdAt: string;
+    reason: string;
+    snapshot: {
+      project: ProjectSummary;
+      pages: FloorPlanPage[];
+      layers: Layer[];
+      elements: FloorPlanElement[];
+    };
+  } | null>(fullPath, null);
+}
+
+export function deleteProjectBackups(projectId: string) {
+  ensureDir(BACKUPS_DIR);
+  const safeId = sanitizeId(projectId);
+  const files = fs
+    .readdirSync(BACKUPS_DIR)
+    .filter((f) => f.startsWith(`${safeId}_`) && f.endsWith('.json'));
+  for (const f of files) {
+    const fullPath = path.resolve(BACKUPS_DIR, f);
+    if (fullPath.startsWith(BACKUPS_DIR + path.sep)) {
+      fs.unlinkSync(fullPath);
+    }
+  }
+}
+
+export function computeTotalAreaPx(elements: FloorPlanElement[]): number {
+  return elements.reduce((sum, el) => {
+    if (el.type === 'room') {
+      return sum + Math.abs(el.width * el.height);
+    }
+    return sum;
+  }, 0);
+}

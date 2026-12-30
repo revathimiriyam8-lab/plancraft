@@ -732,3 +732,108 @@ export function DashboardView({
                 <div className="grid grid-cols-2 gap-2 pt-2">
                   {[
                     { key: 'snapToGrid' as const, label: 'Snap to grid' },
+                    { key: 'snapToWalls' as const, label: 'Snap to walls' },
+                    { key: 'showGrid' as const, label: 'Show grid' },
+                    { key: 'showRulers' as const, label: 'Show rulers' },
+                    { key: 'showDimensions' as const, label: 'Show dimensions' },
+                    { key: 'showAreaLabels' as const, label: 'Show room areas' },
+                  ].map((item) => (
+                    <label
+                      key={item.key}
+                      className="flex items-center gap-2 p-2.5 rounded-lg bg-[#F5F2EB] border border-[#E2DCD0] cursor-pointer caption-1 text-[#282A29]"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={localPrefs[item.key]}
+                        onChange={(e) =>
+                          setLocalPrefs({ ...localPrefs, [item.key]: e.target.checked })
+                        }
+                        className="accent-[#9E4F38] w-4 h-4"
+                      />
+                      <span>{item.label}</span>
+                    </label>
+                  ))}
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={savingPrefs}
+                    className="px-4 py-2 rounded-lg bg-[#9E4F38] text-[#FBF9F5] hover:bg-[#87412D] disabled:opacity-60 button-sm"
+                  >
+                    {savingPrefs ? 'Saving...' : 'Save preferences'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+        </div>
+      </main>
+
+      {showNewModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Create new floor plan"
+          className="fixed inset-0 z-50 bg-[#171817]/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setShowNewModal(false)}
+        >
+          <form
+            onSubmit={handleCreateSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-6 flex flex-col gap-4"
+          >
+            <div className="flex items-center justify-between">
+              <h2 className="heading-6 text-[#282A29]">New floor plan project</h2>
+              <button
+                type="button"
+                onClick={() => setShowNewModal(false)}
+                aria-label="Close"
+                className="p-1.5 rounded-lg hover:bg-[#EAE6DC]"
+              >
+                <X size={16} />
+              </button>
+            </div>
+
+            <div>
+              <label htmlFor="new-name" className="block caption-3 text-[#4D4B46] mb-1.5">
+                Project name
+              </label>
+              <input
+                id="new-name"
+                type="text"
+                value={newName}
+                onChange={(e) => setNewName(e.target.value)}
+                placeholder="Oakridge Residence"
+                required
+                className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="new-cat" className="block caption-3 text-[#4D4B46] mb-1.5">
+                  Category
+                </label>
+                <select
+                  id="new-cat"
+                  value={newCategory}
+                  onChange={(e) => setNewCategory(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                >
+                  {['Residential', 'Apartment', 'Studio', 'Office', 'Commercial', 'Custom'].map((c) => (
+                    <option key={c} value={c}>{c}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="new-unit" className="block caption-3 text-[#4D4B46] mb-1.5">
+                  Units
+                </label>
+                <select
+                  id="new-unit"
+                  value={newUnit}
+                  onChange={(e) => setNewUnit(e.target.value as 'ft' | 'm')}
+                  className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                >
+                  <option value="ft">Feet (ft)</option>

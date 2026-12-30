@@ -208,3 +208,108 @@ export function DashboardView({
       onNotify('success', 'Editor preferences updated.');
     } catch (err) {
       onNotify('error', err instanceof Error ? err.message : 'Could not update preferences.');
+    } finally {
+      setSavingPrefs(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-[#EAE6DC] text-[#282A29] flex flex-col lg:flex-row">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="application/json,.json"
+        className="hidden"
+        onChange={(e) => handleImportFile(e.target.files?.[0] ?? null)}
+      />
+
+      <aside className="w-full lg:w-64 bg-[#F5F2EB] border-b lg:border-b-0 lg:border-r border-[#D4CEC0] flex flex-col justify-between p-4 shrink-0">
+        <div>
+          <button
+            type="button"
+            onClick={onBackHome}
+            className="flex items-center gap-2.5 px-2 py-2 mb-6 w-full text-left rounded-lg hover:bg-[#EAE6DC] transition-colors"
+          >
+            <BrandMark size={24} />
+            <span className="title-3 font-semibold text-[#282A29]">PlanCraft</span>
+          </button>
+
+          <nav aria-label="Workspace navigation" className="flex lg:flex-col gap-1 overflow-x-auto">
+            {[
+              { id: 'projects' as DashTab, label: 'Projects', icon: FolderOpen },
+              { id: 'templates' as DashTab, label: 'Templates', icon: SquaresFour },
+              { id: 'settings' as DashTab, label: 'Settings', icon: GearSix },
+            ].map((item) => {
+              const Icon = item.icon;
+              const active = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => {
+                    setTab(item.id);
+                    setCategoryFilter('All');
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg button-sm whitespace-nowrap shrink-0 transition-colors duration-300 ${
+                    active
+                      ? 'bg-[#282A29] text-[#FBF9F5]'
+                      : 'text-[#4D4B46] hover:bg-[#EAE6DC] hover:text-[#282A29]'
+                  }`}
+                >
+                  <Icon size={18} weight="regular" />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        <div className="hidden lg:flex flex-col gap-3 pt-4 mt-6 border-t border-[#D4CEC0]">
+          <div className="px-2">
+            <p className="body-4 text-[#282A29] truncate">{user.name}</p>
+            <p className="caption-5 text-[#66625A] truncate">{user.studioName}</p>
+          </div>
+          <button
+            type="button"
+            onClick={onLogout}
+            className="flex items-center gap-2 px-3 py-2 rounded-lg text-[#4D4B46] hover:bg-[#EAE6DC] hover:text-[#282A29] button-sm transition-colors"
+          >
+            <SignOut size={16} />
+            <span>Sign out</span>
+          </button>
+        </div>
+      </aside>
+
+      <main className="flex-1 min-w-0 p-5 md:p-8 lg:p-10">
+        <div className="max-w-6xl mx-auto">
+          <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+            <div>
+              <p className="caption-3 text-[#964933] mb-1">{user.studioName}</p>
+              <h1 className="heading-3 text-[#282A29]">
+                {tab === 'projects'
+                  ? 'Project library'
+                  : tab === 'templates'
+                  ? 'Templates gallery'
+                  : 'Profile and preferences'}
+              </h1>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {tab === 'projects' && (
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] text-[#282A29] hover:bg-[#F5F2EB] button-sm transition-colors whitespace-nowrap"
+                >
+                  <UploadSimple size={16} />
+                  <span>Import JSON</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setShowNewModal(true)}
+                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#9E4F38] text-[#FBF9F5] hover:bg-[#87412D] active:scale-[0.98] button-sm transition-all whitespace-nowrap"
+              >
+                <Plus size={16} />
+                <span>New floor plan</span>

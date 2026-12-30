@@ -1114,3 +1114,143 @@ export function EditorCanvas({
               <g pointerEvents="none">
                 <line
                   x1={interaction.x1}
+                  y1={interaction.y1}
+                  x2={interaction.x2}
+                  y2={interaction.y2}
+                  stroke="#9E4F38"
+                  strokeWidth={wallThickness}
+                  strokeOpacity={0.75}
+                  strokeLinecap="square"
+                />
+                <rect
+                  x={(interaction.x1 + interaction.x2) / 2 - 34}
+                  y={(interaction.y1 + interaction.y2) / 2 - 28}
+                  width={68}
+                  height={20}
+                  rx={4}
+                  fill="#282A29"
+                />
+                <text
+                  x={(interaction.x1 + interaction.x2) / 2}
+                  y={(interaction.y1 + interaction.y2) / 2 - 14}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontWeight={600}
+                  fill="#FBF9F5"
+                  fontFamily="Manrope, sans-serif"
+                >
+                  {formatLength(dist(interaction.x1, interaction.y1, interaction.x2, interaction.y2), preferences.unit)}
+                </text>
+              </g>
+            )}
+
+            {/* Live Room Drawing Preview */}
+            {interaction.kind === 'drawRoom' && (
+              <g pointerEvents="none">
+                <rect
+                  x={Math.min(interaction.x1, interaction.x2)}
+                  y={Math.min(interaction.y1, interaction.y2)}
+                  width={Math.abs(interaction.x2 - interaction.x1)}
+                  height={Math.abs(interaction.y2 - interaction.y1)}
+                  fill="#9DAA96"
+                  fillOpacity={0.22}
+                  stroke="#5F6D59"
+                  strokeWidth={1.8}
+                  strokeDasharray="6 4"
+                />
+                <text
+                  x={(interaction.x1 + interaction.x2) / 2}
+                  y={(interaction.y1 + interaction.y2) / 2}
+                  textAnchor="middle"
+                  fontSize={12}
+                  fontWeight={600}
+                  fill="#282A29"
+                  fontFamily="Manrope, sans-serif"
+                >
+                  {formatArea(
+                    Math.abs((interaction.x2 - interaction.x1) * (interaction.y2 - interaction.y1)),
+                    preferences.unit
+                  )}
+                </text>
+              </g>
+            )}
+
+            {/* Live Dimension Drawing Preview */}
+            {interaction.kind === 'drawDimension' && (
+              <g pointerEvents="none">
+                <line
+                  x1={interaction.x1}
+                  y1={interaction.y1}
+                  x2={interaction.x2}
+                  y2={interaction.y2}
+                  stroke="#9E4F38"
+                  strokeWidth={1.4}
+                  strokeDasharray="5 3"
+                />
+                <text
+                  x={(interaction.x1 + interaction.x2) / 2}
+                  y={(interaction.y1 + interaction.y2) / 2 - 12}
+                  textAnchor="middle"
+                  fontSize={11}
+                  fontWeight={600}
+                  fill="#964933"
+                  fontFamily="Manrope, sans-serif"
+                >
+                  {formatLength(dist(interaction.x1, interaction.y1, interaction.x2, interaction.y2), preferences.unit)}
+                </text>
+              </g>
+            )}
+
+            {/* Marquee Select Box */}
+            {interaction.kind === 'marquee' && (
+              <rect
+                x={Math.min(interaction.x1, interaction.x2)}
+                y={Math.min(interaction.y1, interaction.y2)}
+                width={Math.abs(interaction.x2 - interaction.x1)}
+                height={Math.abs(interaction.y2 - interaction.y1)}
+                fill="#B9664D"
+                fillOpacity={0.12}
+                stroke="#B9664D"
+                strokeWidth={1.2}
+                strokeDasharray="4 3"
+                pointerEvents="none"
+              />
+            )}
+
+            {/* Wall Snap Crosshair */}
+            {snapGuide && (
+              <g pointerEvents="none">
+                <circle cx={(snapGuide.x1 + snapGuide.x2) / 2} cy={snapGuide.y1} r={6} fill="none" stroke="#B9664D" strokeWidth={1.6} />
+                <line x1={snapGuide.x1} y1={snapGuide.y1} x2={snapGuide.x2} y2={snapGuide.y2} stroke="#B9664D" strokeWidth={1.2} />
+                <line
+                  x1={(snapGuide.x1 + snapGuide.x2) / 2}
+                  y1={snapGuide.y1 - 10}
+                  x2={(snapGuide.x1 + snapGuide.x2) / 2}
+                  y2={snapGuide.y1 + 10}
+                  stroke="#B9664D"
+                  strokeWidth={1.2}
+                />
+              </g>
+            )}
+
+            {/* Hover Attachment Ghost for Door/Window */}
+            {(tool === 'door' || tool === 'window') && hoverPoint && (() => {
+              const attach = findNearestWallAttachment(hoverPoint.x, hoverPoint.y, elements, 44);
+              if (!attach) return null;
+              return (
+                <g transform={`translate(${attach.x} ${attach.y}) rotate(${attach.rotation})`} pointerEvents="none" opacity={0.65}>
+                  <rect x={-30} y={-6} width={60} height={12} fill="#B9664D" fillOpacity={0.35} stroke="#9E4F38" strokeWidth={1.4} />
+                </g>
+              );
+            })()}
+
+            {/* Endpoint Handles for Selected Wall / Dimension */}
+            {selectedSingle && (selectedSingle.type === 'wall' || selectedSingle.type === 'dimension') && !selectedSingle.locked && (
+              <g>
+                {(['1', '2'] as const).map((end) => {
+                  const cx = end === '1' ? selectedSingle.x1 : selectedSingle.x2;
+                  const cy = end === '1' ? selectedSingle.y1 : selectedSingle.y2;
+                  return (
+                    <circle
+                      key={end}
+                      cx={cx}

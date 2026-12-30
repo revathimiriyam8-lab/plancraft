@@ -315,3 +315,109 @@ export function EditorView({
     const next = pageElements.map((el) =>
       selectedIds.has(el.id) ? { ...el, groupId: nextGroupId } : el
     );
+    commitElements(next, true);
+    onNotify('info', alreadyGrouped ? 'Selection ungrouped.' : 'Elements grouped.');
+  }, [selectedIds, pageElements, commitElements, onNotify]);
+
+  const handleAlign = (mode: 'left' | 'right' | 'centerX' | 'top' | 'bottom' | 'centerY') => {
+    const next = alignElements(pageElements, selectedIds, mode);
+    commitElements(next, true);
+  };
+
+  const handleMoveSelectedToLayer = (layerId: string) => {
+    const next = pageElements.map((el) =>
+      selectedIds.has(el.id) ? { ...el, layerId } : el
+    );
+    commitElements(next, true);
+  };
+
+  const handleUpdateLayer = (layerId: string, patch: Partial<Layer>) => {
+    setLayers((prev) => prev.map((l) => (l.id === layerId ? { ...l, ...patch } : l)));
+    setSaveState('dirty');
+  };
+
+  const handleInsertFurniture = (item: FurnitureCatalogItem) => {
+    const layerId = layers.find((l) => l.kind === 'furniture')?.id ?? layers[0]?.id ?? 'layer-furniture';
+    const x = Math.round(activePage.width / 2 - item.width / 2 + (Math.random() - 0.5) * 40);
+    const y = Math.round(activePage.height / 2 - item.height / 2 + (Math.random() - 0.5) * 40);
+    const el: FloorPlanElement = {
+      id: uid('furn'),
+      projectId: project.id,
+      pageId: activePage.id,
+      layerId,
+      type: 'furniture',
+      kind: item.kind,
+      label: item.name,
+      x: Math.round(x / preferences.gridSpacing) * preferences.gridSpacing,
+      y: Math.round(y / preferences.gridSpacing) * preferences.gridSpacing,
+      width: item.width,
+      height: item.height,
+      rotation: 0,
+      color: item.color,
+      stroke: item.stroke,
+    };
+    commitElements([...pageElements, el], true);
+    setSelectedIds(new Set([el.id]));
+    setTool('select');
+    setMobileToolsOpen(false);
+    onNotify('info', `Placed ${item.name}.`);
+  };
+
+  const handlePrefsPatch = (patch: Partial<EditorPreferences>) => {
+    const updated = { ...preferences, ...patch };
+    setPreferences(updated);
+    onPreferencesChange?.(updated);
+    if (patch.defaultWallThickness) setWallThickness(patch.defaultWallThickness);
+    if (patch.unit || patch.gridSpacing || patch.defaultWallThickness) {
+      setProject((p) => ({
+        ...p,
+        unit: patch.unit ?? p.unit,
+        gridSpacing: patch.gridSpacing ?? p.gridSpacing,
+        defaultWallThickness: patch.defaultWallThickness ?? p.defaultWallThickness,
+      }));
+      setSaveState('dirty');
+    }
+    if (!isGuest) {
+      api.updatePreferences(updated).catch(() => {});
+    }
+  };
+
+  const handleAddPage = () => {
+    const newPage: FloorPlanPage = {
+      id: uid('page'),
+      projectId: project.id,
+      name: `Level ${pages.length + 1}`,
+      order: pages.length,
+      width: 1400,
+      height: 920,
+      backgroundColor: '#FBF9F5',
+      createdAt: new Date().toISOString(),
+    };
+    setPages((prev) => [...prev, newPage]);
+    setActivePageId(newPage.id);
+    setSelectedIds(new Set());
+    setSaveState('dirty');
+  };
+
+  const handleDeletePage = (pageId: string) => {
+    if (pages.length <= 1) return;
+    const remaining = pages.filter((p) => p.id !== pageId);
+    setPages(remaining);
+    setElements((prev) => prev.filter((el) => el.pageId !== pageId));
+    if (activePageId === pageId) {
+      setActivePageId(remaining[0].id);
+    }
+    setSaveState('dirty');
+  };
+
+  const handleFitView = () => {
+    setZoom(0.75);
+    setPan({ x: 48, y: 40 });
+  };
+
+  // Global keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
+        return;

@@ -103,3 +103,108 @@ export function DashboardView({
   });
 
   const totalAreaPx = projects.reduce((sum, p) => sum + (p.totalAreaPx || 0), 0);
+  const totalElements = projects.reduce((sum, p) => sum + (p.elementCount || 0), 0);
+  const totalLevels = projects.reduce((sum, p) => sum + (p.pageCount || 1), 0);
+
+  const handleCreateSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    setCreating(true);
+    try {
+      await onCreateProject({
+        name: newName.trim() || 'Untitled Floor Plan',
+        category: newCategory,
+        unit: newUnit,
+      });
+      setNewName('');
+      setShowNewModal(false);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleDuplicate = async (project: ProjectSummary) => {
+    try {
+      await api.duplicateProject(project.id);
+      await onRefreshProjects();
+      onNotify('success', `Duplicated ${project.name}.`);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not duplicate project.');
+    }
+  };
+
+  const handleRenameSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!renaming || !renameValue.trim()) return;
+    try {
+      await api.updateProject(renaming.id, { name: renameValue.trim() });
+      await onRefreshProjects();
+      onNotify('success', `Renamed project to ${renameValue.trim()}.`);
+      setRenaming(null);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not rename project.');
+    }
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deleting) return;
+    try {
+      await api.deleteProject(deleting.id);
+      await onRefreshProjects();
+      onNotify('success', `Deleted ${deleting.name}.`);
+      setDeleting(null);
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not delete project.');
+    }
+  };
+
+  const handleImportFile = async (file: File | null) => {
+    if (!file) return;
+    if (file.size > 8 * 1024 * 1024) {
+      onNotify('error', 'Import failed. File exceeds 8 MB limit.');
+      return;
+    }
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const res = await api.importProject(parsed);
+      await onRefreshProjects();
+      onNotify('success', `Imported ${res.project.name}.`);
+      onOpenProject(res.project.id);
+    } catch {
+      onNotify('error', 'Import failed. Upload a valid PlanCraft JSON file.');
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  const handleProfileSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingProfile(true);
+    try {
+      const res = await api.updateProfile({
+        name: profName.trim(),
+        studioName: profStudio.trim(),
+        role: profRole.trim(),
+        currentPassword: nextPass ? currPass : undefined,
+        newPassword: nextPass || undefined,
+      });
+      onUserUpdate(res.user);
+      setCurrPass('');
+      setNextPass('');
+      onNotify('success', 'Profile settings saved.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not save profile.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const handlePreferencesSave = async (e: FormEvent) => {
+    e.preventDefault();
+    setSavingPrefs(true);
+    try {
+      const res = await api.updatePreferences(localPrefs);
+      onPreferencesUpdate(res.preferences);
+      onNotify('success', 'Editor preferences updated.');
+    } catch (err) {
+      onNotify('error', err instanceof Error ? err.message : 'Could not update preferences.');

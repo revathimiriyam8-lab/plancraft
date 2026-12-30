@@ -302,3 +302,104 @@ export function PropertiesPanel({
                       : single.type === 'dimension'
                       ? `Span ${formatLength(dist(single.x1, single.y1, single.x2, single.y2), unit)}`
                       : `${single.style} ${single.type}`}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onUpdateElement(single.id, { locked: !single.locked })}
+                  title={single.locked ? 'Unlock element' : 'Lock element'}
+                  className={`p-1.5 rounded-md ${single.locked ? 'bg-[#F4E6E0] text-[#964933]' : 'hover:bg-[#EAE6DC]'}`}
+                >
+                  {single.locked ? <Lock size={15} /> : <LockOpen size={15} />}
+                </button>
+              </div>
+
+              {/* Wall Controls */}
+              {single.type === 'wall' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <div className="grid grid-cols-2 gap-2">
+                    <NumField label="X1" value={Math.round(single.x1)} onChange={(v) => onUpdateElement(single.id, { x1: v })} />
+                    <NumField label="Y1" value={Math.round(single.y1)} onChange={(v) => onUpdateElement(single.id, { y1: v })} />
+                    <NumField label="X2" value={Math.round(single.x2)} onChange={(v) => onUpdateElement(single.id, { x2: v })} />
+                    <NumField label="Y2" value={Math.round(single.y2)} onChange={(v) => onUpdateElement(single.id, { y2: v })} />
+                  </div>
+                  <NumField
+                    label="Thickness (px)"
+                    value={single.thickness}
+                    min={4}
+                    max={30}
+                    onChange={(v) => onUpdateElement(single.id, { thickness: Math.max(4, Math.min(30, v)) })}
+                  />
+                  <div>
+                    <p className="caption-5 text-[#66625A] mb-1.5">Wall tone</p>
+                    <div className="flex gap-1.5">
+                      {WALL_SWATCHES.map((s) => (
+                        <button
+                          key={s.value}
+                          type="button"
+                          title={s.name}
+                          onClick={() => onUpdateElement(single.id, { color: s.value })}
+                          className={`w-7 h-7 rounded-md border ${
+                            single.color === s.value ? 'border-[#282A29] ring-2 ring-[#9E4F38]/40' : 'border-[#D4CEC0]'
+                          }`}
+                          style={{ backgroundColor: s.value }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Room Controls */}
+              {single.type === 'room' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Room name</label>
+                    <input
+                      type="text"
+                      value={single.label}
+                      onChange={(e) => onUpdateElement(single.id, { label: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Floor finish</label>
+                    <input
+                      type="text"
+                      value={single.finish}
+                      onChange={(e) => onUpdateElement(single.id, { finish: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <NumField label="Width (px)" value={Math.round(single.width)} min={40} onChange={(v) => onUpdateElement(single.id, { width: Math.max(40, v) })} />
+                    <NumField label="Depth (px)" value={Math.round(single.height)} min={40} onChange={(v) => onUpdateElement(single.id, { height: Math.max(40, v) })} />
+                    <NumField label="X" value={Math.round(single.x)} onChange={(v) => onUpdateElement(single.id, { x: v })} />
+                    <NumField label="Y" value={Math.round(single.y)} onChange={(v) => onUpdateElement(single.id, { y: v })} />
+                  </div>
+                  <div className="p-2 rounded-lg bg-[#EAE6DC] flex justify-between caption-2">
+                    <span>Floor area</span>
+                    <span className="body-4 tabular-nums">{formatArea(single.width * single.height, unit)}</span>
+                  </div>
+                  <div>
+                    <p className="caption-5 text-[#66625A] mb-1.5">Zone fill</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {ROOM_SWATCHES.map((s) => (
+                        <button
+                          key={s.value}
+                          type="button"
+                          title={s.name}
+                          onClick={() => onUpdateElement(single.id, { fill: s.value })}
+                          className={`w-7 h-7 rounded-md border ${
+                            single.fill === s.value ? 'border-[#282A29] ring-2 ring-[#9E4F38]/40' : 'border-[#D4CEC0]'
+                          }`}
+                          style={{ backgroundColor: s.value }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <label className="flex items-center gap-2 caption-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={single.showArea}
+                      onChange={(e) => onUpdateElement(single.id, { showArea: e.target.checked })}

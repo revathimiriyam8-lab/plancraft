@@ -522,3 +522,108 @@ export function DashboardView({
                         categoryFilter === cat
                           ? 'bg-[#FBF9F5] text-[#282A29]'
                           : 'text-[#5B554B] hover:text-[#282A29]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                {filteredTemplates.map((tpl) => (
+                  <article
+                    key={tpl.id}
+                    className="rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-2 flex flex-col"
+                  >
+                    <div className="h-44 rounded-lg overflow-hidden border border-[#E2DCD0]">
+                      <PlanThumbnail elements={tpl.elements} />
+                    </div>
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                      <div>
+                        <p className="caption-4 text-[#66625A] mb-1 tabular-nums">
+                          {tpl.category} · {tpl.areaLabel}
+                        </p>
+                        <h3 className="title-2 text-[#282A29] mb-1">{tpl.name}</h3>
+                        <p className="body-6 text-[#4D4B46]">{tpl.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onCreateProject({
+                            name: tpl.name,
+                            category: tpl.category,
+                            unit: tpl.unit,
+                            templateId: tpl.id,
+                          })
+                        }
+                        className="w-full py-2 px-3 rounded-lg bg-[#282A29] text-[#FBF9F5] hover:bg-[#1B1C1B] button-sm transition-colors"
+                      >
+                        Use template
+                      </button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </>
+          )}
+
+          {tab === 'settings' && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <form
+                onSubmit={handleProfileSave}
+                className="rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-6 flex flex-col gap-4"
+              >
+                <div className="flex items-center gap-2.5 mb-2">
+                  <div className="w-9 h-9 rounded-lg bg-[#EAE6DC] flex items-center justify-center">
+                    <User size={18} />
+                  </div>
+                  <div>
+                    <h2 className="heading-6 text-[#282A29]">Account profile</h2>
+                    <p className="caption-5 text-[#66625A]">{user.email}</p>
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="prof-name" className="block caption-3 text-[#4D4B46] mb-1.5">
+                    Full name
+                  </label>
+                  <input
+                    id="prof-name"
+                    type="text"
+                    value={profName}
+                    onChange={(e) => setProfName(e.target.value)}
+                    required
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="prof-studio" className="block caption-3 text-[#4D4B46] mb-1.5">
+                    Studio name
+                  </label>
+                  <input
+                    id="prof-studio"
+                    type="text"
+                    value={profStudio}
+                    onChange={(e) => setProfStudio(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="prof-role" className="block caption-3 text-[#4D4B46] mb-1.5">
+                    Role
+                  </label>
+                  <input
+                    id="prof-role"
+                    type="text"
+                    value={profRole}
+                    onChange={(e) => setProfRole(e.target.value)}
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                  />
+                </div>
+
+                <div className="h-px bg-[#E2DCD0] my-2" />
+                <p className="caption-3 text-[#4D4B46]">Change password (optional)</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <input
+                    type="password"

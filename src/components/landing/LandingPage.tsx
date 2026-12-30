@@ -306,3 +306,105 @@ export function LandingPage({
                       {templates.slice(0, 3).map((tpl, i) => (
                         <button
                           key={tpl.id}
+                          type="button"
+                          onClick={() => setPreviewIdx(i)}
+                          className={`px-3 py-1.5 rounded-md button-xsm whitespace-nowrap shrink-0 transition-colors duration-300 ease-editorial ${
+                            previewIdx === i
+                              ? 'bg-[#282A29] text-[#FBF9F5]'
+                              : 'bg-transparent text-[#4D4B46] hover:bg-[#E4DFD3]'
+                          }`}
+                        >
+                          {tpl.category}
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      {(['rooms', 'walls', 'doors', 'windows', 'furniture'] as const).map((layerKey) => (
+                        <button
+                          key={layerKey}
+                          type="button"
+                          onClick={() =>
+                            setPreviewLayers((prev) => ({ ...prev, [layerKey]: !prev[layerKey] }))
+                          }
+                          aria-pressed={previewLayers[layerKey]}
+                          className={`px-2.5 py-1 rounded-md caption-4 capitalize transition-colors duration-300 border ${
+                            previewLayers[layerKey]
+                              ? 'bg-[#FBF9F5] border-[#B9B1A0] text-[#282A29]'
+                              : 'bg-transparent border-[#DDD7C9] text-[#7A7264]'
+                          }`}
+                        >
+                          {layerKey}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Vector Blueprint Canvas */}
+                  <div className="h-[320px] md:h-[460px] w-full relative">
+                    <PlanThumbnail elements={filteredPreviewElements} showGrid />
+                  </div>
+
+                  {/* Preview Metadata Bar */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#F5F2EB] border-t border-[#DDD7C9]">
+                    <div className="flex items-center gap-2 caption-2 text-[#4D4B46] tabular-nums">
+                      <span className="body-4 text-[#282A29]">{activeTemplate.name}</span>
+                      <span aria-hidden="true">·</span>
+                      <span>{activeTemplate.areaLabel}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="hidden sm:inline">{activeTemplate.roomsSummary}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => onTryGuestTemplate(activeTemplate)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#282A29] text-[#FBF9F5] hover:bg-[#1B1C1B] button-xsm transition-colors duration-300 whitespace-nowrap shrink-0"
+                    >
+                      <span>Edit this plan</span>
+                      <ArrowRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* Asymmetric Bento Benefits Section */}
+        <section id="features" className="py-20 md:py-24 px-6 md:px-10">
+          <div className="max-w-6xl mx-auto">
+            <RevealBlock>
+              <div className="max-w-[680px] mb-12">
+                <p className="caption-3 text-[#964933] mb-3">Core studio tools</p>
+                <h2 className="heading-3 text-[#282A29] mb-4">
+                  Everything needed to draft a complete floor plan
+                </h2>
+                <p className="body-3 text-[#4D4B46]">
+                  Every element stores exact geometry and dimensions so you can move walls, adjust door swings, or reorganize furniture without redrawing from scratch.
+                </p>
+              </div>
+            </RevealBlock>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              {BENEFITS.map((item, idx) => {
+                const Icon = item.icon;
+                return (
+                  <RevealBlock key={item.title} delayMs={idx * 60} className={item.span}>
+                    <div className="h-full p-6 md:p-8 rounded-2xl bg-[#F5F2EB] border border-[#D4CEC0] flex flex-col justify-between gap-8">
+                      <div className="w-10 h-10 rounded-lg bg-[#EAE6DC] border border-[#D4CEC0] flex items-center justify-center text-[#282A29]">
+                        <Icon size={20} weight="regular" />
+                      </div>
+                      <div>
+                        <h3 className="heading-6 text-[#282A29] mb-2">{item.title}</h3>
+                        <p className="body-6 text-[#4D4B46]">{item.detail}</p>
+                      </div>
+                    </div>
+                  </RevealBlock>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Mandatory Word-by-Word Scroll Tagline Reveal */}
+        <TaglineReveal />
+

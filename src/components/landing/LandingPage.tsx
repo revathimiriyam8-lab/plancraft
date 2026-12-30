@@ -203,3 +203,106 @@ export function LandingPage({
                   }`}
                 />
                 <span
+                  className={`absolute h-[1.5px] w-4 bg-[#282A29] transition-opacity duration-300 ease-editorial ${
+                    menuOpen ? 'opacity-0' : 'opacity-100'
+                  }`}
+                />
+                <span
+                  className={`absolute h-[1.5px] w-4 bg-[#282A29] transition-transform duration-500 ease-editorial ${
+                    menuOpen ? '-rotate-45 translate-y-0' : 'translate-y-1.5'
+                  }`}
+                />
+              </span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Full-height Mobile Menu Panel */}
+      {menuOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Mobile navigation"
+          className="fixed inset-0 z-40 md:hidden bg-[#EAE6DC]/95 backdrop-blur-xl flex flex-col justify-between p-6 pt-24"
+        >
+          <nav className="flex flex-col gap-4">
+            {navItems.map((item, idx) => (
+              <a
+                key={item.href}
+                href={item.href}
+                onClick={() => setMenuOpen(false)}
+                className="heading-4 text-[#282A29] py-2 border-b border-[#D4CEC0] transition-all duration-500 ease-editorial"
+                style={{
+                  transitionDelay: `${Math.min(idx * 60, 360)}ms`,
+                }}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+          <div className="flex flex-col gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setMenuOpen(false);
+                primaryAction();
+              }}
+              className="w-full py-3 px-4 rounded-xl bg-[#9E4F38] text-[#FBF9F5] button-md active:scale-[0.98] transition-all duration-300"
+            >
+              {isSignedIn ? 'Open workspace' : 'Launch floor plan studio'}
+            </button>
+            {!isSignedIn && (
+              <button
+                type="button"
+                onClick={() => {
+                  setMenuOpen(false);
+                  onOpenAuth('register');
+                }}
+                className="w-full py-3 px-4 rounded-xl bg-[#FBF9F5] border border-[#D4CEC0] text-[#282A29] button-md"
+              >
+                Create account
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
+      <main id="main-content" className="flex-1">
+        {/* Hero Section */}
+        <section id="top" className="pt-32 md:pt-40 pb-16 px-6 md:px-10">
+          <div className="max-w-6xl mx-auto">
+            <div className="max-w-[680px]">
+              <h1 className="heading-1 hero-heading-gradient mb-6">
+                Design Spaces
+                <br />
+                Build Possibilities
+              </h1>
+              <p className="body-3 text-[#4D4B46] mb-8 max-w-[620px]">
+                Draw walls, measure rooms, align doors and windows, and arrange furniture on a calm architectural canvas built for real geometry and clean vector exports.
+              </p>
+              <div className="flex flex-wrap items-center gap-4">
+                <button
+                  type="button"
+                  onClick={primaryAction}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#9E4F38] text-[#FBF9F5] hover:bg-[#87412D] active:scale-[0.98] transition-all duration-300 ease-editorial button-md whitespace-nowrap shrink-0"
+                >
+                  <span>{isSignedIn ? 'Open your workspace' : 'Open floor plan studio'}</span>
+                  <ArrowRight size={18} weight="regular" />
+                </button>
+              </div>
+              <p className="caption-2 text-[#66625A] mt-4">
+                No external APIs · Local JSON storage · Export SVG, PNG, and PDF
+              </p>
+            </div>
+
+            {/* Interactive Product Preview Surface */}
+            {activeTemplate && (
+              <div className="mt-12 rounded-2xl bg-[#F5F2EB] border border-[#D4CEC0] p-2">
+                <div className="rounded-lg overflow-hidden border border-[#DDD7C9] bg-[#FBF9F5]">
+                  {/* Studio Preview Header */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 bg-[#F5F2EB] border-b border-[#DDD7C9]">
+                    <div className="flex items-center gap-2 overflow-x-auto">
+                      {templates.slice(0, 3).map((tpl, i) => (
+                        <button
+                          key={tpl.id}

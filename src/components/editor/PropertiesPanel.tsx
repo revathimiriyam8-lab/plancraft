@@ -403,3 +403,104 @@ export function PropertiesPanel({
                       type="checkbox"
                       checked={single.showArea}
                       onChange={(e) => onUpdateElement(single.id, { showArea: e.target.checked })}
+                      className="accent-[#9E4F38]"
+                    />
+                    <span>Show area label</span>
+                  </label>
+                </div>
+              )}
+
+              {/* Door Controls */}
+              {single.type === 'door' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Door style</label>
+                    <select
+                      value={single.style}
+                      onChange={(e) => onUpdateElement(single.id, { style: e.target.value as DoorStyle })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1 capitalize"
+                    >
+                      {['single', 'double', 'sliding', 'pocket'].map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <NumField label="Width (px)" value={Math.round(single.width)} min={30} max={160} onChange={(v) => onUpdateElement(single.id, { width: Math.max(30, Math.min(160, v)) })} />
+                    <NumField label="Angle (°)" value={Math.round(single.rotation)} onChange={(v) => onUpdateElement(single.id, { rotation: v })} />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => onUpdateElement(single.id, { flipX: !single.flipX })}
+                      className="py-1.5 px-2 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-4 flex items-center justify-center gap-1"
+                    >
+                      <FlipHorizontal size={14} /> Flip H
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onUpdateElement(single.id, { flipY: !single.flipY })}
+                      className="py-1.5 px-2 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-4 flex items-center justify-center gap-1"
+                    >
+                      <FlipVertical size={14} /> Flip V
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Window Controls */}
+              {single.type === 'window' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Window style</label>
+                    <select
+                      value={single.style}
+                      onChange={(e) => onUpdateElement(single.id, { style: e.target.value as WindowStyle })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1 capitalize"
+                    >
+                      {['casement', 'fixed', 'sliding', 'bay'].map((s) => (
+                        <option key={s} value={s}>{s}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <NumField label="Width (px)" value={Math.round(single.width)} min={30} max={320} onChange={(v) => onUpdateElement(single.id, { width: Math.max(30, Math.min(320, v)) })} />
+                    <NumField label="Angle (°)" value={Math.round(single.rotation)} onChange={(v) => onUpdateElement(single.id, { rotation: v })} />
+                  </div>
+                </div>
+              )}
+
+              {/* Furniture Controls */}
+              {single.type === 'furniture' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Label</label>
+                    <input
+                      type="text"
+                      value={single.label}
+                      onChange={(e) => onUpdateElement(single.id, { label: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <NumField label="X" value={Math.round(single.x)} onChange={(v) => onUpdateElement(single.id, { x: v })} />
+                    <NumField label="Y" value={Math.round(single.y)} onChange={(v) => onUpdateElement(single.id, { y: v })} />
+                    <NumField label="Width (px)" value={Math.round(single.width)} min={16} onChange={(v) => onUpdateElement(single.id, { width: Math.max(16, v) })} />
+                    <NumField label="Depth (px)" value={Math.round(single.height)} min={16} onChange={(v) => onUpdateElement(single.id, { height: Math.max(16, v) })} />
+                  </div>
+                  <NumField label="Rotation (°)" value={Math.round(single.rotation)} onChange={(v) => onUpdateElement(single.id, { rotation: v })} />
+                  <div className="grid grid-cols-4 gap-1">
+                    {[0, 90, 180, 270].map((deg) => (
+                      <button
+                        key={deg}
+                        type="button"
+                        onClick={() => onUpdateElement(single.id, { rotation: deg })}
+                        className="py-1 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-5 tabular-nums hover:bg-[#EAE6DC]"
+                      >
+                        {deg}°
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+

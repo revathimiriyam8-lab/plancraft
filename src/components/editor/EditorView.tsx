@@ -738,3 +738,109 @@ export function EditorView({
                 onClick={handleUndo}
                 disabled={past.length === 0}
                 aria-label="Undo"
+                className="w-10 h-10 rounded-xl bg-[#FBF9F5] border border-[#D4CEC0] flex items-center justify-center disabled:opacity-40"
+              >
+                <ArrowCounterClockwise size={16} />
+              </button>
+              <button
+                type="button"
+                onClick={handleRedo}
+                disabled={future.length === 0}
+                aria-label="Redo"
+                className="w-10 h-10 rounded-xl bg-[#FBF9F5] border border-[#D4CEC0] flex items-center justify-center disabled:opacity-40"
+              >
+                <ArrowClockwise size={16} />
+              </button>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMobilePropsOpen(true)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#FBF9F5] border border-[#D4CEC0] text-[#282A29] button-xsm shadow-sm"
+            >
+              <Sliders size={16} />
+              <span>Inspect</span>
+            </button>
+          </div>
+        </main>
+
+        {/* Desktop Right Panel */}
+        <aside className="hidden lg:block w-72 border-l border-[#D4CEC0] shrink-0 no-print">
+          <PropertiesPanel
+            elements={pageElements}
+            selectedIds={selectedIds}
+            layers={layers}
+            unit={preferences.unit}
+            scale={project.scale}
+            pageName={activePage.name}
+            onUpdateElement={handleUpdateElement}
+            onDeleteSelected={handleDeleteSelected}
+            onDuplicateSelected={handleDuplicateSelected}
+            onToggleGroup={handleToggleGroup}
+            onAlign={handleAlign}
+            onUpdateLayer={handleUpdateLayer}
+            onMoveSelectedToLayer={handleMoveSelectedToLayer}
+          />
+        </aside>
+
+        {/* Mobile Tools Drawer */}
+        {mobileToolsOpen && (
+          <div className="fixed inset-0 z-50 md:hidden bg-[#171817]/40 backdrop-blur-xs flex" onClick={() => setMobileToolsOpen(false)}>
+            <div className="w-72 max-w-[85vw] h-full bg-[#F5F2EB] border-r border-[#D4CEC0] flex flex-col" onClick={(e) => e.stopPropagation()}>
+              <div className="px-3 py-2 border-b border-[#D4CEC0] flex items-center justify-between">
+                <span className="title-4">Tools & library</span>
+                <button type="button" onClick={() => setMobileToolsOpen(false)} aria-label="Close tools" className="p-1.5">
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0">
+                <ToolLibraryPanel
+                  tool={tool}
+                  onToolChange={(t) => {
+                    setTool(t);
+                    setMobileToolsOpen(false);
+                  }}
+                  doorStyle={doorStyle}
+                  onDoorStyleChange={setDoorStyle}
+                  windowStyle={windowStyle}
+                  onWindowStyleChange={setWindowStyle}
+                  wallThickness={wallThickness}
+                  onWallThicknessChange={setWallThickness}
+                  roomAutoWalls={roomAutoWalls}
+                  onRoomAutoWallsChange={setRoomAutoWalls}
+                  onInsertFurniture={handleInsertFurniture}
+                />
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Mobile Properties Drawer */}
+        {mobilePropsOpen && (
+          <div className="fixed inset-0 z-50 lg:hidden bg-[#171817]/40 backdrop-blur-xs flex justify-end" onClick={() => setMobilePropsOpen(false)}>
+            <div className="w-72 max-w-[85vw] h-full bg-[#F5F2EB] border-l border-[#D4CEC0] flex flex-col" onClick={(e) => e.stopPropagation()}>
+              <div className="px-3 py-2 border-b border-[#D4CEC0] flex items-center justify-between">
+                <span className="title-4">Properties & layers</span>
+                <button type="button" onClick={() => setMobilePropsOpen(false)} aria-label="Close inspector" className="p-1.5">
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="flex-1 min-h-0">
+                <PropertiesPanel
+                  elements={pageElements}
+                  selectedIds={selectedIds}
+                  layers={layers}
+                  unit={preferences.unit}
+                  scale={project.scale}
+                  pageName={activePage.name}
+                  onUpdateElement={handleUpdateElement}
+                  onDeleteSelected={handleDeleteSelected}
+                  onDuplicateSelected={handleDuplicateSelected}
+                  onToggleGroup={handleToggleGroup}
+                  onAlign={handleAlign}
+                  onUpdateLayer={handleUpdateLayer}
+                  onMoveSelectedToLayer={handleMoveSelectedToLayer}
+                />
+              </div>
+            </div>
+          </div>
+        )}

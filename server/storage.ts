@@ -137,3 +137,73 @@ export function getSessions(): StoredSession[] {
 }
 
 export function saveSessions(sessions: StoredSession[]): Promise<void> {
+  return withLock('sessions', () => {
+    atomicWriteSync(FILES.sessions, sessions);
+  });
+}
+
+export function getProjects(): ProjectSummary[] {
+  return readJsonSync<ProjectSummary[]>(FILES.projects, []);
+}
+
+export function saveProjects(projects: ProjectSummary[]): Promise<void> {
+  return withLock('projects', () => {
+    atomicWriteSync(FILES.projects, projects);
+  });
+}
+
+export function getPages(): FloorPlanPage[] {
+  return readJsonSync<FloorPlanPage[]>(FILES.pages, []);
+}
+
+export function savePages(pages: FloorPlanPage[]): Promise<void> {
+  return withLock('pages', () => {
+    atomicWriteSync(FILES.pages, pages);
+  });
+}
+
+export function getLayers(): Layer[] {
+  return readJsonSync<Layer[]>(FILES.layers, []);
+}
+
+export function saveLayers(layers: Layer[]): Promise<void> {
+  return withLock('layers', () => {
+    atomicWriteSync(FILES.layers, layers);
+  });
+}
+
+export function getElements(): FloorPlanElement[] {
+  return readJsonSync<FloorPlanElement[]>(FILES.elements, []);
+}
+
+export function saveElements(elements: FloorPlanElement[]): Promise<void> {
+  return withLock('elements', () => {
+    atomicWriteSync(FILES.elements, elements);
+  });
+}
+
+export function getTemplates(): PlanTemplate[] {
+  return readJsonSync<PlanTemplate[]>(FILES.templates, STARTER_TEMPLATES);
+}
+
+export function getPreferencesList(): EditorPreferences[] {
+  return readJsonSync<EditorPreferences[]>(FILES.preferences, []);
+}
+
+export function savePreferencesList(prefs: EditorPreferences[]): Promise<void> {
+  return withLock('preferences', () => {
+    atomicWriteSync(FILES.preferences, prefs);
+  });
+}
+
+export function getDefaultPreferences(userId: string): EditorPreferences {
+  return {
+    userId,
+    unit: 'ft',
+    gridSpacing: 20,
+    defaultWallThickness: 10,
+    snapToGrid: true,
+    snapToWalls: true,
+    showGrid: true,
+    showRulers: true,
+    showDimensions: true,

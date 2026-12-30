@@ -90,3 +90,94 @@ export function AuthView({
                 Keep every floor plan organized and backed up
               </h1>
               <p className="body-6 text-[#DDD7C9]">
+                Your projects, rooms, layers, furniture arrangements, and preferences save directly to structured local JSON files with snapshot recovery.
+              </p>
+            </div>
+
+            <div className="mt-10 p-4 rounded-xl bg-[#312E29] border border-[#433F38]">
+              <svg viewBox="0 0 260 130" className="w-full h-auto" aria-hidden="true">
+                <defs>
+                  <pattern id="auth-grid" width="16" height="16" patternUnits="userSpaceOnUse">
+                    <path d="M 16 0 L 0 0 0 16" fill="none" stroke="#433F38" strokeWidth="0.6" />
+                  </pattern>
+                </defs>
+                <rect width="260" height="130" fill="url(#auth-grid)" />
+                <rect x="24" y="20" width="212" height="90" fill="none" stroke="#EAE6DC" strokeWidth="3.5" />
+                <line x1="126" y1="20" x2="126" y2="110" stroke="#EAE6DC" strokeWidth="2.5" />
+                <line x1="126" y1="68" x2="236" y2="68" stroke="#EAE6DC" strokeWidth="2.5" />
+                <line x1="60" y1="20" x2="104" y2="20" stroke="#9DAA96" strokeWidth="3.5" />
+                <path d="M126 38 A22 22 0 0 1 148 60" fill="none" stroke="#B9664D" strokeWidth="1.2" strokeDasharray="3 2" />
+                <line x1="126" y1="38" x2="126" y2="60" stroke="#B9664D" strokeWidth="1.8" />
+                <text x="74" y="68" textAnchor="middle" fill="#EAE6DC" fontSize="9" fontFamily="Manrope, sans-serif">Living</text>
+                <text x="180" y="47" textAnchor="middle" fill="#EAE6DC" fontSize="9" fontFamily="Manrope, sans-serif">Suite</text>
+                <text x="180" y="93" textAnchor="middle" fill="#EAE6DC" fontSize="9" fontFamily="Manrope, sans-serif">Kitchen</text>
+              </svg>
+            </div>
+          </div>
+
+          {/* Auth Form */}
+          <div className="p-6 md:p-10 flex flex-col justify-center">
+            <div className="flex items-center gap-1 p-1 rounded-lg bg-[#EAE6DC] mb-6">
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('login');
+                  setError('');
+                }}
+                className={`flex-1 py-2 rounded-md button-sm transition-colors duration-300 ${
+                  mode === 'login' ? 'bg-[#FBF9F5] text-[#282A29]' : 'text-[#5B554B] hover:text-[#282A29]'
+                }`}
+              >
+                Sign in
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  setError('');
+                }}
+                className={`flex-1 py-2 rounded-md button-sm transition-colors duration-300 ${
+                  mode === 'register' ? 'bg-[#FBF9F5] text-[#282A29]' : 'text-[#5B554B] hover:text-[#282A29]'
+                }`}
+              >
+                Create account
+              </button>
+            </div>
+
+            <h2 className="heading-5 text-[#282A29] mb-1">
+              {mode === 'login' ? 'Welcome back' : 'Create your workspace'}
+            </h2>
+            <p className="body-6 text-[#66625A] mb-6">
+              {mode === 'login'
+                ? 'Sign in to access your saved floor plans and templates.'
+                : 'Register locally to save projects, backups, and preferences.'}
+            </p>
+
+            {error && (
+              <div
+                role="alert"
+                className="mb-4 px-3.5 py-2.5 rounded-lg bg-[#F8E5E3] border border-[#D7A39E] text-[#6B2121] flex items-start gap-2.5 body-6"
+              >
+                <WarningCircle size={17} className="shrink-0 mt-0.5 text-[#9B2F2F]" />
+                <span>{error}</span>
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+              {mode === 'register' && (
+                <>
+                  <div>
+                    <label htmlFor="auth-name" className="block caption-3 text-[#4D4B46] mb-1.5">
+                      Full name
+                    </label>
+                    <input
+                      id="auth-name"
+                      type="text"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      placeholder="Dana Alvarez"
+                      autoComplete="name"
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] text-[#282A29] placeholder:text-[#8E8677] body-6 focus:bg-[#FBF9F5]"
+                    />
+                  </div>

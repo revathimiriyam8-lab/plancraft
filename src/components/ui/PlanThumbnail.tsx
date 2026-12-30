@@ -69,3 +69,74 @@ export function PlanThumbnail({ elements, className = '', showGrid = true }: Pla
           </>
         )}
 
+        {rooms.map((el) => {
+          if (el.type !== 'room') return null;
+          return (
+            <g key={el.id}>
+              <rect x={el.x} y={el.y} width={el.width} height={el.height} fill={el.fill} stroke="#C8C0AE" strokeWidth={0.8} />
+              <text
+                x={el.x + el.width / 2}
+                y={el.y + el.height / 2}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                fontSize={16}
+                fontWeight={600}
+                fill="#5B554B"
+                fontFamily="Manrope, sans-serif"
+              >
+                {el.label}
+              </text>
+            </g>
+          );
+        })}
+
+        {furniture.map((el) => {
+          if (el.type !== 'furniture') return null;
+          return (
+            <g
+              key={el.id}
+              transform={`translate(${el.x + el.width / 2} ${el.y + el.height / 2}) rotate(${el.rotation}) translate(${-el.width / 2} ${-el.height / 2})`}
+              opacity={0.92}
+            >
+              {renderFurnitureSymbol(el)}
+            </g>
+          );
+        })}
+
+        {walls.map((el) => {
+          if (el.type !== 'wall') return null;
+          return (
+            <line
+              key={el.id}
+              x1={el.x1}
+              y1={el.y1}
+              x2={el.x2}
+              y2={el.y2}
+              stroke={el.color || '#282A29'}
+              strokeWidth={el.thickness}
+              strokeLinecap="square"
+            />
+          );
+        })}
+
+        {windows.map((el) => {
+          if (el.type !== 'window') return null;
+          return (
+            <g key={el.id} transform={`translate(${el.x} ${el.y}) rotate(${el.rotation})`}>
+              {renderWindowSymbol(el as FloorPlanElement & { type: 'window' }, false)}
+            </g>
+          );
+        })}
+
+        {doors.map((el) => {
+          if (el.type !== 'door') return null;
+          return (
+            <g key={el.id} transform={`translate(${el.x} ${el.y}) rotate(${el.rotation})`}>
+              {renderDoorSymbol(el as FloorPlanElement & { type: 'door' }, false)}
+            </g>
+          );
+        })}
+      </svg>
+    </div>
+  );
+}

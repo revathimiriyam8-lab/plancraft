@@ -837,3 +837,107 @@ export function DashboardView({
                   className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
                 >
                   <option value="ft">Feet (ft)</option>
+                  <option value="m">Meters (m)</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setShowNewModal(false)}
+                className="px-4 py-2 rounded-lg bg-[#EAE6DC] text-[#282A29] button-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creating}
+                className="px-4 py-2 rounded-lg bg-[#9E4F38] text-[#FBF9F5] hover:bg-[#87412D] button-sm"
+              >
+                {creating ? 'Creating...' : 'Create project'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {renaming && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Rename project"
+          className="fixed inset-0 z-50 bg-[#171817]/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setRenaming(null)}
+        >
+          <form
+            onSubmit={handleRenameSubmit}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-6 flex flex-col gap-4"
+          >
+            <h2 className="heading-6 text-[#282A29]">Rename project</h2>
+            <input
+              type="text"
+              value={renameValue}
+              onChange={(e) => setRenameValue(e.target.value)}
+              required
+              autoFocus
+              className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRenaming(null)}
+                className="px-4 py-2 rounded-lg bg-[#EAE6DC] text-[#282A29] button-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-[#282A29] text-[#FBF9F5] button-sm"
+              >
+                Save name
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {deleting && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Delete project"
+          className="fixed inset-0 z-50 bg-[#171817]/50 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setDeleting(null)}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-6 flex flex-col gap-4"
+          >
+            <h2 className="heading-6 text-[#282A29]">Delete project</h2>
+            <p className="body-6 text-[#4D4B46]">
+              Remove <span className="body-4 text-[#282A29]">{deleting.name}</span> and its floor plan levels from your workspace? This cannot be undone.
+            </p>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setDeleting(null)}
+                className="px-4 py-2 rounded-lg bg-[#EAE6DC] text-[#282A29] button-sm"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleDeleteConfirm}
+                className="px-4 py-2 rounded-lg bg-[#9B2F2F] text-[#FBF9F5] button-sm hover:bg-[#7E2424]"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

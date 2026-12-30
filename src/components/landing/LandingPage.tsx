@@ -511,3 +511,105 @@ export function LandingPage({
                   >
                     <button
                       type="button"
+                      onClick={() => setOpenFaq(isOpen ? null : idx)}
+                      aria-expanded={isOpen}
+                      className="w-full px-5 py-4 flex items-center justify-between gap-4 text-left hover:bg-[#F5F2EB] transition-colors duration-300"
+                    >
+                      <span className="title-3 text-[#282A29]">{item.q}</span>
+                      <CaretDown
+                        size={18}
+                        className={`shrink-0 text-[#4D4B46] transition-transform duration-300 ease-editorial ${
+                          isOpen ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                    {isOpen && (
+                      <div className="px-5 pb-5">
+                        <div className="h-px w-full bg-[#E2DCD0] mb-4" />
+                        <p className="body-6 text-[#4D4B46]">{item.a}</p>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Final CTA Section */}
+        <section className="py-20 md:py-24 px-6 md:px-10">
+          <div className="max-w-5xl mx-auto">
+            <RevealBlock>
+              <div className="rounded-2xl bg-[#282A29] text-[#FBF9F5] p-8 md:p-16 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+                <div className="max-w-[540px]">
+                  <h2 className="heading-3 text-[#FBF9F5] mb-3">
+                    Open your next floor plan sheet today
+                  </h2>
+                  <p className="body-3 text-[#DDD7C9]">
+                    Draft layouts in your browser, keep structured project files and backups, and export clean sheets without third party cloud lock in.
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <button
+                    type="button"
+                    onClick={primaryAction}
+                    className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-[#B9664D] text-[#FBF9F5] hover:bg-[#A1523B] active:scale-[0.98] transition-all duration-300 button-md whitespace-nowrap"
+                  >
+                    <span>{isSignedIn ? 'Open workspace' : 'Open floor plan studio'}</span>
+                    <ArrowRight size={18} />
+                  </button>
+                  {!isSignedIn && (
+                    <button
+                      type="button"
+                      onClick={() => onOpenAuth('register')}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-[#5B554B] text-[#FBF9F5] hover:bg-[#3A3D3B] transition-colors duration-300 button-md whitespace-nowrap"
+                    >
+                      <span>Create account</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            </RevealBlock>
+          </div>
+        </section>
+      </main>
+
+      {/* Quiet Editorial Footer */}
+      <footer className="py-12 px-6 md:px-10 border-t border-[#D4CEC0] bg-[#EAE6DC]">
+        <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="flex items-center gap-3">
+            <BrandMark size={22} />
+            <div>
+              <p className="title-4 text-[#282A29] font-semibold">PlanCraft</p>
+              <p className="caption-5 text-[#66625A]">Design Spaces. Build Possibilities.</p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-6 caption-2 text-[#4D4B46]">
+            <a href="#features" className="hover:text-[#282A29] transition-colors">Features</a>
+            <a href="#templates" className="hover:text-[#282A29] transition-colors">Templates</a>
+            <a href="#faq" className="hover:text-[#282A29] transition-colors">FAQ</a>
+            <button
+              type="button"
+              onClick={() => onOpenLegal('privacy')}
+              className="hover:text-[#282A29] transition-colors"
+            >
+              Privacy policy
+            </button>
+            <button
+              type="button"
+              onClick={() => onOpenLegal('terms')}
+              className="hover:text-[#282A29] transition-colors"
+            >
+              Terms of use
+            </button>
+          </div>
+
+          <p className="caption-5 text-[#66625A]">
+            © {new Date().getFullYear()} PlanCraft
+          </p>
+        </div>
+      </footer>
+    </div>
+  );
+}

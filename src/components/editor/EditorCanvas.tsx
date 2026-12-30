@@ -975,3 +975,142 @@ export function EditorCanvas({
                             x2={el.x2}
                             y2={el.y2}
                             stroke={isSelected ? '#9E4F38' : el.color || '#282A29'}
+                            strokeWidth={el.thickness}
+                            strokeLinecap="square"
+                          />
+                          {isSelected && (
+                            <text
+                              x={(el.x1 + el.x2) / 2}
+                              y={(el.y1 + el.y2) / 2 - 14}
+                              textAnchor="middle"
+                              fontSize={11}
+                              fontWeight={600}
+                              fill="#964933"
+                              fontFamily="Manrope, sans-serif"
+                              data-export-ignore="true"
+                            >
+                              {lengthLabel}
+                            </text>
+                          )}
+                        </g>
+                      );
+                    }
+
+                    if (el.type === 'window') {
+                      return (
+                        <g
+                          key={el.id}
+                          transform={`translate(${el.x} ${el.y}) rotate(${el.rotation})`}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          {renderWindowSymbol(el, isSelected)}
+                        </g>
+                      );
+                    }
+
+                    if (el.type === 'door') {
+                      return (
+                        <g
+                          key={el.id}
+                          transform={`translate(${el.x} ${el.y}) rotate(${el.rotation})`}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          {renderDoorSymbol(el, isSelected)}
+                        </g>
+                      );
+                    }
+
+                    if (el.type === 'dimension') {
+                      if (!preferences.showDimensions) return null;
+                      const dx = el.x2 - el.x1;
+                      const dy = el.y2 - el.y1;
+                      const len = Math.hypot(dx, dy);
+                      if (len < 2) return null;
+                      const nx = -dy / len;
+                      const ny = dx / len;
+                      const off = el.offset || -32;
+                      const ax1 = el.x1 + nx * off;
+                      const ay1 = el.y1 + ny * off;
+                      const ax2 = el.x2 + nx * off;
+                      const ay2 = el.y2 + ny * off;
+                      const mx = (ax1 + ax2) / 2;
+                      const my = (ay1 + ay2) / 2;
+                      const text = el.label?.trim() || formatLength(len, preferences.unit);
+                      const stroke = isSelected ? '#B9664D' : '#5B554B';
+                      return (
+                        <g
+                          key={el.id}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          <line x1={el.x1} y1={el.y1} x2={ax1} y2={ay1} stroke={stroke} strokeOpacity={0.5} strokeWidth={0.9} />
+                          <line x1={el.x2} y1={el.y2} x2={ax2} y2={ay2} stroke={stroke} strokeOpacity={0.5} strokeWidth={0.9} />
+                          <line x1={ax1} y1={ay1} x2={ax2} y2={ay2} stroke={stroke} strokeWidth={isSelected ? 1.6 : 1.1} />
+                          {/* Slash terminators */}
+                          <line x1={ax1 - 5} y1={ay1 + 5} x2={ax1 + 5} y2={ay1 - 5} stroke={stroke} strokeWidth={1.6} />
+                          <line x1={ax2 - 5} y1={ay2 + 5} x2={ax2 + 5} y2={ay2 - 5} stroke={stroke} strokeWidth={1.6} />
+                          <rect x={mx - 28} y={my - 9} width={56} height={18} rx={3} fill="#FBF9F5" stroke={isSelected ? '#B9664D' : 'none'} strokeWidth={0.8} />
+                          <text
+                            x={mx}
+                            y={my + 1}
+                            textAnchor="middle"
+                            dominantBaseline="middle"
+                            fontSize={11}
+                            fontWeight={600}
+                            fill={stroke}
+                            fontFamily="Manrope, sans-serif"
+                          >
+                            {text}
+                          </text>
+                        </g>
+                      );
+                    }
+
+                    if (el.type === 'label') {
+                      return (
+                        <g
+                          key={el.id}
+                          transform={`translate(${el.x} ${el.y}) rotate(${el.rotation})`}
+                          onPointerDown={(e) => handleElementPointerDown(e, el)}
+                          onDoubleClick={(e) => {
+                            e.stopPropagation();
+                            setEditingText({
+                              id: el.id,
+                              value: el.text,
+                              x: el.x,
+                              y: el.y,
+                              field: 'text',
+                            });
+                          }}
+                          style={{ cursor: layer.locked || el.locked ? 'not-allowed' : 'move' }}
+                        >
+                          <text
+                            x={0}
+                            y={0}
+                            fontSize={el.fontSize}
+                            fontWeight={600}
+                            fill={isSelected ? '#964933' : el.color}
+                            fontFamily="Manrope, sans-serif"
+                          >
+                            {el.text}
+                          </text>
+                        </g>
+                      );
+                    }
+
+                    return null;
+                  })}
+                </g>
+              );
+            })}
+          </g>
+
+          {/* Interactive Overlays (ignored during export) */}
+          <g data-export-ignore="true">
+            {/* Live Wall Drawing Preview */}
+            {interaction.kind === 'drawWall' && (
+              <g pointerEvents="none">
+                <line
+                  x1={interaction.x1}

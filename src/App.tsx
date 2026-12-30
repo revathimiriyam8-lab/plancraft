@@ -177,3 +177,93 @@ export default function App() {
     }, 4200);
   }, []);
 
+  const refreshProjects = useCallback(async () => {
+    setLoadingDash(true);
+    try {
+      const [projRes, prefRes] = await Promise.all([api.getProjects(), api.getPreferences()]);
+      setProjects(projRes.projects);
+      setPreferences(prefRes.preferences);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Unable to load workspace data.');
+    } finally {
+      setLoadingDash(false);
+    }
+  }, [notify]);
+
+  useEffect(() => {
+    api.getTemplates()
+      .then((res) => setTemplates(res.templates))
+      .catch(() => {});
+
+    api.me()
+      .then((res) => {
+        if (res.user) {
+          setUser(res.user);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const openDashboard = useCallback(async () => {
+    if (!user) {
+      setAuthMode('login');
+      setView('auth');
+      return;
+    }
+    setView('dashboard');
+    await refreshProjects();
+  }, [user, refreshProjects]);
+
+  const handleAuthSuccess = async (authenticatedUser: UserProfile) => {
+    setUser(authenticatedUser);
+    setView('dashboard');
+    notify('success', `Signed in as ${authenticatedUser.name}.`);
+    await refreshProjects();
+  };
+
+  const handleLogout = async () => {
+    try {
+      await api.logout();
+    } catch {
+      // ignore
+    }
+    setUser(null);
+    setProjects([]);
+    setActiveProjectData(null);
+    setPreferences(DEFAULT_GUEST_PREFS);
+    setView('landing');
+    notify('info', 'Signed out of PlanCraft.');
+  };
+
+  const handleOpenProject = async (projectId: string) => {
+    try {
+      const data = await api.getProject(projectId);
+      setActiveProjectData(data);
+      setIsGuestEditor(false);
+      setView('editor');
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not open project.');
+    }
+  };
+
+  const handleCreateProject = async (opts: {
+    name?: string;
+    category?: string;
+    unit?: 'ft' | 'm';
+    templateId?: string;
+  }) => {
+    try {
+      const created = await api.createProject(opts);
+      setActiveProjectData(created);
+      setIsGuestEditor(false);
+      setView('editor');
+      notify('success', `Created ${created.project.name}.`);
+    } catch (err) {
+      notify('error', err instanceof Error ? err.message : 'Could not create project.');
+    }
+  };
+
+  const handleTryGuestTemplate = (template?: PlanTemplate) => {
+    if (user && template) {
+      handleCreateProject({
+        name: template.name,

@@ -556,3 +556,143 @@ export function EditorCanvas({
         };
         onCommitElements([...elements, wall], true);
         onSelectionChange(new Set([wall.id]));
+      }
+    } else if (interaction.kind === 'drawRoom') {
+      const rx = Math.min(interaction.x1, interaction.x2);
+      const ry = Math.min(interaction.y1, interaction.y2);
+      const rw = Math.abs(interaction.x2 - interaction.x1);
+      const rh = Math.abs(interaction.y2 - interaction.y1);
+      if (rw >= 40 && rh >= 40) {
+        const roomCount = elements.filter((el) => el.type === 'room').length + 1;
+        const room: RoomElement = {
+          id: uid('room'),
+          projectId,
+          pageId: page.id,
+          layerId: getLayerIdByKind('rooms'),
+          type: 'room',
+          x: rx,
+          y: ry,
+          width: rw,
+          height: rh,
+          label: `Room ${roomCount}`,
+          finish: 'White Oak',
+          fill: '#F4F1EA',
+          showArea: true,
+          rotation: 0,
+        };
+        const additions: FloorPlanElement[] = [room];
+        if (roomAutoWalls) {
+          const wallLayerId = getLayerIdByKind('walls');
+          additions.push(
+            { id: uid('wall'), projectId, pageId: page.id, layerId: wallLayerId, type: 'wall', x1: rx, y1: ry, x2: rx + rw, y2: ry, thickness: wallThickness, color: '#282A29' },
+            { id: uid('wall'), projectId, pageId: page.id, layerId: wallLayerId, type: 'wall', x1: rx + rw, y1: ry, x2: rx + rw, y2: ry + rh, thickness: wallThickness, color: '#282A29' },
+            { id: uid('wall'), projectId, pageId: page.id, layerId: wallLayerId, type: 'wall', x1: rx + rw, y1: ry + rh, x2: rx, y2: ry + rh, thickness: wallThickness, color: '#282A29' },
+            { id: uid('wall'), projectId, pageId: page.id, layerId: wallLayerId, type: 'wall', x1: rx, y1: ry + rh, x2: rx, y2: ry, thickness: wallThickness, color: '#282A29' }
+          );
+        }
+        onCommitElements([...elements, ...additions], true);
+        onSelectionChange(new Set([room.id]));
+      }
+    } else if (interaction.kind === 'drawDimension') {
+      if (dist(interaction.x1, interaction.y1, interaction.x2, interaction.y2) >= 20) {
+        const dim: FloorPlanElement = {
+          id: uid('dim'),
+          projectId,
+          pageId: page.id,
+          layerId: getLayerIdByKind('annotations'),
+          type: 'dimension',
+          x1: interaction.x1,
+          y1: interaction.y1,
+          x2: interaction.x2,
+          y2: interaction.y2,
+          offset: -28,
+        };
+        onCommitElements([...elements, dim], true);
+        onSelectionChange(new Set([dim.id]));
+      }
+    } else if (interaction.kind === 'marquee') {
+      const box = {
+        x: Math.min(interaction.x1, interaction.x2),
+        y: Math.min(interaction.y1, interaction.y2),
+        width: Math.abs(interaction.x2 - interaction.x1),
+        height: Math.abs(interaction.y2 - interaction.y1),
+      };
+      if (box.width > 4 || box.height > 4) {
+        const nextSel = interaction.additive ? new Set(selectedIds) : new Set<string>();
+        for (const el of elements) {
+          if (el.locked || !isLayerEditable(el.layerId)) continue;
+          if (bboxesIntersect(box, getElementBBox(el))) {
+            nextSel.add(el.id);
+          }
+        }
+        onSelectionChange(nextSel);
+      }
+    } else if (draftElements) {
+      onCommitElements(draftElements, true);
+      setDraftElements(null);
+    }
+
+    setInteraction({ kind: 'none' });
+  };
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const kind = e.dataTransfer.getData('application/plancraft-furniture') as FurnitureKind;
+    if (!kind) return;
+    const item = FURNITURE_CATALOG.find((f) => f.kind === kind);
+    if (!item) return;
+    const raw = toWorld(e.clientX, e.clientY);
+    const snapped = snapPoint(raw.x - item.width / 2, raw.y - item.height / 2, elements, {
+      gridSpacing: preferences.gridSpacing,
+      snapToGrid: preferences.snapToGrid,
+      snapToWalls: false,
+    });
+    const el: FloorPlanElement = {
+      id: uid('furn'),
+      projectId,
+      pageId: page.id,
+      layerId: getLayerIdByKind('furniture'),
+      type: 'furniture',
+      kind: item.kind,
+      label: item.name,
+      x: snapped.x,
+      y: snapped.y,
+      width: item.width,
+      height: item.height,
+      rotation: 0,
+      color: item.color,
+      stroke: item.stroke,
+    };
+    onCommitElements([...elements, el], true);
+    onSelectionChange(new Set([el.id]));
+  };
+
+  const commitInlineEdit = () => {
+    if (!editingText) return;
+    const next = elements.map((el) => {
+      if (el.id !== editingText.id) return el;
+      if (editingText.field === 'label' && el.type === 'room') {
+        return { ...el, label: editingText.value.trim() || el.label };
+      }
+      if (editingText.field === 'text' && el.type === 'label') {
+        return { ...el, text: editingText.value.trim() || 'Note' };
+      }
+      return el;
+    });
+    onCommitElements(next, true);
+    setEditingText(null);
+  };
+
+  const sortedLayers = useMemo(() => [...layers].sort((a, b) => a.order - b.order), [layers]);
+
+  const cursorClass = spaceDown || tool === 'pan' || interaction.kind === 'pan'
+    ? 'cursor-grab active:cursor-grabbing'
+    : tool === 'select'
+    ? 'cursor-default'
+    : 'cursor-crosshair';
+
+  // Ruler ticks
+  const rulerStepPx = preferences.unit === 'm' ? PX_PER_M : PX_PER_FT * 4;
+  const hTicks = useMemo(() => {
+    const startWorld = Math.floor(-pan.x / zoom / rulerStepPx) * rulerStepPx;
+    const endWorld = Math.ceil((containerSize.w - pan.x) / zoom / rulerStepPx) * rulerStepPx;

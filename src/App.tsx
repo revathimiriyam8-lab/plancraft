@@ -267,3 +267,92 @@ export default function App() {
     if (user && template) {
       handleCreateProject({
         name: template.name,
+        category: template.category,
+        unit: template.unit,
+        templateId: template.id,
+      });
+      return;
+    }
+    const guestProj = buildGuestProject(template);
+    setActiveProjectData(guestProj);
+    setIsGuestEditor(true);
+    setView('editor');
+  };
+
+  const handleBackHome = () => {
+    if (window.location.pathname !== '/') {
+      window.history.pushState({}, '', '/');
+    }
+    setView('landing');
+  };
+
+  return (
+    <>
+      {view === 'landing' && (
+        <LandingPage
+          templates={templates}
+          isSignedIn={Boolean(user)}
+          onOpenAuth={(mode) => {
+            setAuthMode(mode);
+            setView('auth');
+          }}
+          onOpenDashboard={openDashboard}
+          onTryGuestTemplate={handleTryGuestTemplate}
+          onOpenLegal={setLegalKind}
+        />
+      )}
+
+      {view === 'auth' && (
+        <AuthView
+          initialMode={authMode}
+          onSuccess={handleAuthSuccess}
+          onBackHome={handleBackHome}
+          onContinueGuest={() => handleTryGuestTemplate(templates[0])}
+        />
+      )}
+
+      {view === 'dashboard' && user && (
+        <DashboardView
+          user={user}
+          projects={projects}
+          templates={templates}
+          preferences={preferences}
+          loading={loadingDash}
+          onRefreshProjects={refreshProjects}
+          onOpenProject={handleOpenProject}
+          onCreateProject={handleCreateProject}
+          onUserUpdate={setUser}
+          onPreferencesUpdate={setPreferences}
+          onLogout={handleLogout}
+          onBackHome={handleBackHome}
+          onNotify={notify}
+        />
+      )}
+
+      {view === 'editor' && activeProjectData && (
+        <EditorView
+          initialData={activeProjectData}
+          initialPreferences={preferences}
+          isGuest={isGuestEditor}
+          onBack={() => {
+            if (isGuestEditor || !user) {
+              setView('landing');
+            } else {
+              openDashboard();
+            }
+          }}
+          onNotify={notify}
+          onPreferencesChange={setPreferences}
+        />
+      )}
+
+      {view === 'notfound' && <NotFoundView onBackHome={handleBackHome} />}
+
+      <LegalModal kind={legalKind} onClose={() => setLegalKind(null)} />
+      <ToastStack
+        toasts={toasts}
+        onDismiss={(id) => setToasts((prev) => prev.filter((t) => t.id !== id))}
+      />
+    </>
+  );
+}

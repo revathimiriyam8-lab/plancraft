@@ -417,3 +417,142 @@ export function EditorCanvas({
         : Math.round(rawDy);
 
       if (dx === 0 && dy === 0 && !interaction.moved) return;
+
+      const next = elements.map((el) => {
+        const orig = interaction.initialMap.get(el.id);
+        if (!orig) return el;
+        if ((orig.type === 'door' || orig.type === 'window') && interaction.initialMap.size === 1) {
+          const moved = translateElement(orig, rawDx, rawDy) as DoorElement | WindowElement;
+          const attach = findNearestWallAttachment(moved.x, moved.y, elements, 34);
+          if (attach) {
+            return { ...moved, x: attach.x, y: attach.y, rotation: attach.rotation };
+          }
+          return moved;
+        }
+        return translateElement(orig, dx, dy);
+      });
+      setDraftElements(next);
+      setInteraction({ ...interaction, moved: true });
+      return;
+    }
+
+    if (interaction.kind === 'wallEnd') {
+      const s = snapPoint(raw.x, raw.y, elements, {
+        gridSpacing: preferences.gridSpacing,
+        snapToGrid: preferences.snapToGrid,
+        snapToWalls: preferences.snapToWalls,
+        ignoreIds: new Set([interaction.id]),
+      });
+      let nx = s.x;
+      let ny = s.y;
+      if (e.shiftKey) {
+        const anchorX = interaction.end === '1' ? interaction.orig.x2 : interaction.orig.x1;
+        const anchorY = interaction.end === '1' ? interaction.orig.y2 : interaction.orig.y1;
+        const o = orthogonalize(anchorX, anchorY, nx, ny);
+        nx = o.x;
+        ny = o.y;
+      }
+      setSnapGuide(s.guide ?? null);
+      const next = elements.map((el) => {
+        if (el.id !== interaction.id || el.type !== 'wall') return el;
+        return interaction.end === '1'
+          ? { ...el, x1: nx, y1: ny }
+          : { ...el, x2: nx, y2: ny };
+      });
+      setDraftElements(next);
+      return;
+    }
+
+    if (interaction.kind === 'dimEnd') {
+      const s = snapPoint(raw.x, raw.y, elements, {
+        gridSpacing: preferences.gridSpacing,
+        snapToGrid: preferences.snapToGrid,
+        snapToWalls: preferences.snapToWalls,
+      });
+      const next = elements.map((el) => {
+        if (el.id !== interaction.id || el.type !== 'dimension') return el;
+        return interaction.end === '1'
+          ? { ...el, x1: s.x, y1: s.y }
+          : { ...el, x2: s.x, y2: s.y };
+      });
+      setDraftElements(next);
+      return;
+    }
+
+    if (interaction.kind === 'resizeBox') {
+      const s = snapPoint(raw.x, raw.y, elements, {
+        gridSpacing: preferences.gridSpacing,
+        snapToGrid: preferences.snapToGrid,
+        snapToWalls: false,
+      });
+      const orig = interaction.orig;
+      let x = orig.x;
+      let y = orig.y;
+      let w = orig.width;
+      let h = orig.height;
+      const minSize = orig.type === 'room' ? 40 : 18;
+
+      if (interaction.corner === 'se') {
+        w = Math.max(minSize, s.x - orig.x);
+        h = Math.max(minSize, s.y - orig.y);
+      } else if (interaction.corner === 'sw') {
+        const right = orig.x + orig.width;
+        w = Math.max(minSize, right - s.x);
+        x = right - w;
+        h = Math.max(minSize, s.y - orig.y);
+      } else if (interaction.corner === 'ne') {
+        const bottom = orig.y + orig.height;
+        w = Math.max(minSize, s.x - orig.x);
+        h = Math.max(minSize, bottom - s.y);
+        y = bottom - h;
+      } else if (interaction.corner === 'nw') {
+        const right = orig.x + orig.width;
+        const bottom = orig.y + orig.height;
+        w = Math.max(minSize, right - s.x);
+        h = Math.max(minSize, bottom - s.y);
+        x = right - w;
+        y = bottom - h;
+      }
+
+      const next = elements.map((el) =>
+        el.id === interaction.id ? { ...el, x, y, width: w, height: h } : el
+      ) as FloorPlanElement[];
+      setDraftElements(next);
+      return;
+    }
+
+    if (interaction.kind === 'rotate') {
+      const angleRad = Math.atan2(raw.y - interaction.cy, raw.x - interaction.cx);
+      let deg = (angleRad * 180) / Math.PI + 90;
+      if (e.shiftKey) {
+        deg = Math.round(deg / 15) * 15;
+      } else {
+        deg = Math.round(deg);
+      }
+      const next = elements.map((el) =>
+        el.id === interaction.id ? { ...el, rotation: deg } : el
+      ) as FloorPlanElement[];
+      setDraftElements(next);
+    }
+  };
+
+  const handlePointerUp = () => {
+    setSnapGuide(null);
+
+    if (interaction.kind === 'drawWall') {
+      if (dist(interaction.x1, interaction.y1, interaction.x2, interaction.y2) >= 12) {
+        const wall: WallElement = {
+          id: uid('wall'),
+          projectId,
+          pageId: page.id,
+          layerId: getLayerIdByKind('walls'),
+          type: 'wall',
+          x1: interaction.x1,
+          y1: interaction.y1,
+          x2: interaction.x2,
+          y2: interaction.y2,
+          thickness: wallThickness,
+          color: '#282A29',
+        };
+        onCommitElements([...elements, wall], true);
+        onSelectionChange(new Set([wall.id]));

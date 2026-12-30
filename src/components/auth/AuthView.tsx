@@ -181,3 +181,94 @@ export function AuthView({
                       className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] text-[#282A29] placeholder:text-[#8E8677] body-6 focus:bg-[#FBF9F5]"
                     />
                   </div>
+                  <div>
+                    <label htmlFor="auth-studio" className="block caption-3 text-[#4D4B46] mb-1.5">
+                      Studio or practice (optional)
+                    </label>
+                    <input
+                      id="auth-studio"
+                      type="text"
+                      value={studioName}
+                      onChange={(e) => setStudioName(e.target.value)}
+                      placeholder="Alvarez Drafting"
+                      className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] text-[#282A29] placeholder:text-[#8E8677] body-6 focus:bg-[#FBF9F5]"
+                    />
+                  </div>
+                </>
+              )}
+
+              <div>
+                <label htmlFor="auth-email" className="block caption-3 text-[#4D4B46] mb-1.5">
+                  Email address
+                </label>
+                <input
+                  id="auth-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="name@studio.com"
+                  autoComplete="email"
+                  required
+                  className="w-full px-3.5 py-2.5 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] text-[#282A29] placeholder:text-[#8E8677] body-6 focus:bg-[#FBF9F5]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="auth-password" className="block caption-3 text-[#4D4B46] mb-1.5">
+                  Password
+                </label>
+                <div className="relative">
+                  <input
+                    id="auth-password"
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="At least 8 characters"
+                    autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                    required
+                    className="w-full px-3.5 py-2.5 pr-11 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] text-[#282A29] placeholder:text-[#8E8677] body-6 focus:bg-[#FBF9F5]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 text-[#66625A] hover:text-[#282A29]"
+                  >
+                    {showPassword ? <EyeSlash size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-2 w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-[#9E4F38] text-[#FBF9F5] hover:bg-[#87412D] disabled:opacity-60 active:scale-[0.98] transition-all duration-300 button-md"
+              >
+                <span>
+                  {loading
+                    ? mode === 'login'
+                      ? 'Signing in...'
+                      : 'Creating workspace...'
+                    : mode === 'login'
+                    ? 'Sign in to PlanCraft'
+                    : 'Create workspace'}
+                </span>
+                <ArrowRight size={17} />
+              </button>
+            </form>
+
+            <div className="h-px w-full bg-[#E2DCD0] my-6" />
+
+            <button
+              type="button"
+              onClick={onContinueGuest}
+              className="w-full py-2.5 px-4 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] text-[#282A29] hover:bg-[#EAE6DC] transition-colors button-sm"
+            >
+              Open studio without an account
+            </button>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

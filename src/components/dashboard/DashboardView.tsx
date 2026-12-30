@@ -627,3 +627,108 @@ export function DashboardView({
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     type="password"
+                    value={currPass}
+                    onChange={(e) => setCurrPass(e.target.value)}
+                    placeholder="Current password"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                  />
+                  <input
+                    type="password"
+                    value={nextPass}
+                    onChange={(e) => setNextPass(e.target.value)}
+                    placeholder="New password (8+ chars)"
+                    className="w-full px-3.5 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                  />
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={savingProfile}
+                    className="px-4 py-2 rounded-lg bg-[#282A29] text-[#FBF9F5] hover:bg-[#1B1C1B] disabled:opacity-60 button-sm"
+                  >
+                    {savingProfile ? 'Saving...' : 'Save profile'}
+                  </button>
+                </div>
+              </form>
+
+              <form
+                onSubmit={handlePreferencesSave}
+                className="rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-6 flex flex-col gap-4"
+              >
+                <div className="flex items-center gap-2.5 mb-2">
+                  <div className="w-9 h-9 rounded-lg bg-[#EAE6DC] flex items-center justify-center">
+                    <GearSix size={18} />
+                  </div>
+                  <div>
+                    <h2 className="heading-6 text-[#282A29]">Default editor preferences</h2>
+                    <p className="caption-5 text-[#66625A]">Applied to new floor plan sessions</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="pref-unit" className="block caption-3 text-[#4D4B46] mb-1.5">
+                      Measurement unit
+                    </label>
+                    <select
+                      id="pref-unit"
+                      value={localPrefs.unit}
+                      onChange={(e) => setLocalPrefs({ ...localPrefs, unit: e.target.value as 'ft' | 'm' })}
+                      className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                    >
+                      <option value="ft">Feet & inches (ft)</option>
+                      <option value="m">Metric (m)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label htmlFor="pref-gridstyle" className="block caption-3 text-[#4D4B46] mb-1.5">
+                      Grid style
+                    </label>
+                    <select
+                      id="pref-gridstyle"
+                      value={localPrefs.gridStyle}
+                      onChange={(e) => setLocalPrefs({ ...localPrefs, gridStyle: e.target.value as 'lines' | 'dots' })}
+                      className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6"
+                    >
+                      <option value="lines">Drafting lines</option>
+                      <option value="dots">Precision dots</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label htmlFor="pref-grid" className="block caption-3 text-[#4D4B46] mb-1.5">
+                      Grid spacing (px)
+                    </label>
+                    <input
+                      id="pref-grid"
+                      type="number"
+                      min={10}
+                      max={60}
+                      step={5}
+                      value={localPrefs.gridSpacing}
+                      onChange={(e) => setLocalPrefs({ ...localPrefs, gridSpacing: Number(e.target.value) })}
+                      className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6 tabular-nums"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="pref-wall" className="block caption-3 text-[#4D4B46] mb-1.5">
+                      Wall thickness (px)
+                    </label>
+                    <input
+                      id="pref-wall"
+                      type="number"
+                      min={4}
+                      max={24}
+                      value={localPrefs.defaultWallThickness}
+                      onChange={(e) => setLocalPrefs({ ...localPrefs, defaultWallThickness: Number(e.target.value) })}
+                      className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6 tabular-nums"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  {[
+                    { key: 'snapToGrid' as const, label: 'Snap to grid' },

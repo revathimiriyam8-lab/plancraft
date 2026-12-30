@@ -421,3 +421,109 @@ export function EditorView({
       const target = e.target as HTMLElement | null;
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) {
         return;
+      }
+
+      const mod = e.metaKey || e.ctrlKey;
+      if (mod && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        handleRedo();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'd') {
+        e.preventDefault();
+        handleDuplicateSelected();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        handleToggleGroup();
+        return;
+      }
+      if (mod && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        performSave(pages, layers, elements, { createBackup: !isGuest, reason: 'Manual save' });
+        return;
+      }
+
+      if (e.key === 'Delete' || e.key === 'Backspace') {
+        e.preventDefault();
+        handleDeleteSelected();
+        return;
+      }
+      if (e.key === 'Escape') {
+        setSelectedIds(new Set());
+        setTool('select');
+        return;
+      }
+
+      const key = e.key.toLowerCase();
+      if (key === 'v') setTool('select');
+      else if (key === 'h') setTool('pan');
+      else if (key === 'w') setTool('wall');
+      else if (key === 'r') setTool('room');
+      else if (key === 'd') setTool('door');
+      else if (key === 'n') setTool('window');
+      else if (key === 'm') setTool('dimension');
+      else if (key === 't') setTool('label');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleUndo, handleRedo, handleDuplicateSelected, handleToggleGroup, handleDeleteSelected, performSave, pages, layers, elements, isGuest]);
+
+  return (
+    <div className="h-screen w-screen overflow-hidden flex flex-col bg-[#EAE6DC] text-[#282A29]">
+      {/* Compact Top Editor Toolbar */}
+      <header className="h-14 px-3 md:px-4 bg-[#FBF9F5] border-b border-[#D4CEC0] flex items-center justify-between gap-2 shrink-0 no-print">
+        {/* Left: Back + Project Name */}
+        <div className="flex items-center gap-2 min-w-0">
+          <button
+            type="button"
+            onClick={onBack}
+            title={isGuest ? 'Return to landing page' : 'Return to workspace'}
+            className="w-9 h-9 rounded-lg border border-[#D4CEC0] bg-[#F5F2EB] hover:bg-[#EAE6DC] flex items-center justify-center shrink-0"
+          >
+            <ArrowLeft size={16} />
+          </button>
+          <div className="hidden sm:flex shrink-0">
+            <BrandMark size={20} />
+          </div>
+          <input
+            type="text"
+            aria-label="Project name"
+            value={project.name}
+            onChange={(e) => {
+              setProject((p) => ({ ...p, name: e.target.value }));
+              setSaveState('dirty');
+            }}
+            className="title-4 font-semibold text-[#282A29] bg-transparent hover:bg-[#F5F2EB] focus:bg-[#F5F2EB] px-2 py-1 rounded-md border border-transparent focus:border-[#D4CEC0] min-w-[100px] max-w-[200px] md:max-w-[260px] truncate"
+          />
+          <span className="hidden md:inline caption-5 text-[#66625A] whitespace-nowrap">
+            {isGuest
+              ? saveState === 'dirty' ? 'Drafting locally' : 'Saved locally'
+              : saveState === 'saving'
+              ? 'Saving...'
+              : saveState === 'dirty'
+              ? 'Unsaved changes'
+              : 'Saved'}
+          </span>
+        </div>
+
+        {/* Center: Undo/Redo, Unit, Snap, Grid, Zoom */}
+        <div className="hidden lg:flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={handleUndo}
+            disabled={past.length === 0}
+            title="Undo (Ctrl+Z)"
+            aria-label="Undo"
+            className="p-2 rounded-lg hover:bg-[#EAE6DC] disabled:opacity-35"
+          >
+            <ArrowCounterClockwise size={16} />
+          </button>
+          <button

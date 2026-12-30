@@ -79,3 +79,84 @@ export function SettingsModal({
             <input
               type="number"
               min={10}
+              max={60}
+              step={5}
+              value={preferences.gridSpacing}
+              onChange={(e) =>
+                onChange({ gridSpacing: Math.max(10, Math.min(60, Number(e.target.value) || 20)) })
+              }
+              className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6 tabular-nums"
+            />
+          </div>
+          <div>
+            <label className="block caption-3 text-[#4D4B46] mb-1">Default wall (px)</label>
+            <input
+              type="number"
+              min={4}
+              max={24}
+              value={preferences.defaultWallThickness}
+              onChange={(e) =>
+                onChange({
+                  defaultWallThickness: Math.max(4, Math.min(24, Number(e.target.value) || 10)),
+                })
+              }
+              className="w-full px-3 py-2 rounded-lg bg-[#F5F2EB] border border-[#D4CEC0] body-6 tabular-nums"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label className="block caption-3 text-[#4D4B46] mb-1">Grid style</label>
+          <div className="flex gap-1 p-1 rounded-lg bg-[#EAE6DC]">
+            {(['lines', 'dots'] as const).map((style) => (
+              <button
+                key={style}
+                type="button"
+                onClick={() => onChange({ gridStyle: style })}
+                className={`flex-1 py-1.5 rounded-md button-xsm capitalize ${
+                  preferences.gridStyle === style ? 'bg-[#FBF9F5] text-[#282A29]' : 'text-[#5B554B]'
+                }`}
+              >
+                {style}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2">
+          {[
+            { key: 'showGrid' as const, label: 'Show grid' },
+            { key: 'showRulers' as const, label: 'Show rulers' },
+            { key: 'snapToGrid' as const, label: 'Snap to grid' },
+            { key: 'snapToWalls' as const, label: 'Snap to walls' },
+            { key: 'showDimensions' as const, label: 'Show dimensions' },
+            { key: 'showAreaLabels' as const, label: 'Show room areas' },
+          ].map((item) => (
+            <label
+              key={item.key}
+              className="flex items-center gap-2 p-2.5 rounded-lg bg-[#F5F2EB] border border-[#E2DCD0] cursor-pointer caption-1"
+            >
+              <input
+                type="checkbox"
+                checked={preferences[item.key]}
+                onChange={(e) => onChange({ [item.key]: e.target.checked })}
+                className="accent-[#9E4F38] w-4 h-4"
+              />
+              <span>{item.label}</span>
+            </label>
+          ))}
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg bg-[#282A29] text-[#FBF9F5] button-sm"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

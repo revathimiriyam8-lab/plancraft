@@ -313,3 +313,108 @@ export function DashboardView({
               >
                 <Plus size={16} />
                 <span>New floor plan</span>
+              </button>
+              <button
+                type="button"
+                onClick={onLogout}
+                className="lg:hidden inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] text-[#4D4B46] button-sm"
+              >
+                <SignOut size={15} />
+                <span>Sign out</span>
+              </button>
+            </div>
+          </div>
+
+          {tab === 'projects' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-8">
+                {[
+                  { label: 'Active projects', value: String(projects.length) },
+                  { label: 'Total drafted area', value: formatArea(totalAreaPx, preferences.unit) },
+                  { label: 'Drawing levels', value: String(totalLevels) },
+                  { label: 'Saved elements', value: totalElements.toLocaleString() },
+                ].map((stat) => (
+                  <div
+                    key={stat.label}
+                    className="p-4 rounded-xl bg-[#FBF9F5] border border-[#D4CEC0]"
+                  >
+                    <p className="caption-4 text-[#66625A] mb-1">{stat.label}</p>
+                    <p className="heading-5 text-[#282A29] tabular-nums">{stat.value}</p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-6">
+                <div className="relative max-w-sm w-full">
+                  <MagnifyingGlass
+                    size={16}
+                    className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#66625A]"
+                  />
+                  <input
+                    type="search"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search projects..."
+                    className="w-full pl-9 pr-3 py-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] text-[#282A29] placeholder:text-[#8E8677] body-6"
+                  />
+                </div>
+                <div className="flex items-center gap-1 p-1 rounded-lg bg-[#DFDAD0] overflow-x-auto">
+                  {CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setCategoryFilter(cat)}
+                      className={`px-3 py-1.5 rounded-md button-xsm whitespace-nowrap shrink-0 transition-colors ${
+                        categoryFilter === cat
+                          ? 'bg-[#FBF9F5] text-[#282A29]'
+                          : 'text-[#5B554B] hover:text-[#282A29]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {loading ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-2">
+                      <div className="h-44 rounded-lg skeleton-block" />
+                      <div className="p-4 flex flex-col gap-2">
+                        <div className="h-4 w-24 rounded skeleton-block" />
+                        <div className="h-5 w-48 rounded skeleton-block" />
+                        <div className="h-4 w-32 rounded skeleton-block" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : filteredProjects.length === 0 ? (
+                <div className="rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-12 text-center flex flex-col items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-[#EAE6DC] border border-[#D4CEC0] flex items-center justify-center text-[#4D4B46]">
+                    <GridFour size={24} />
+                  </div>
+                  <div className="max-w-sm">
+                    <h2 className="heading-6 text-[#282A29] mb-1">
+                      {projects.length === 0 ? 'Create your first floor plan' : 'No matching projects'}
+                    </h2>
+                    <p className="body-6 text-[#66625A]">
+                      {projects.length === 0
+                        ? 'Start on a blank drafting grid or pick a ready residential or studio layout from templates.'
+                        : 'Adjust your search term or category filter to see other saved plans.'}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center justify-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowNewModal(true)}
+                      className="px-4 py-2 rounded-lg bg-[#9E4F38] text-[#FBF9F5] button-sm hover:bg-[#87412D]"
+                    >
+                      New blank plan
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTab('templates')}
+                      className="px-4 py-2 rounded-lg bg-[#EAE6DC] text-[#282A29] button-sm hover:bg-[#DDD7C9]"
+                    >
+                      Browse templates

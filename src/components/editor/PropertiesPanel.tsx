@@ -504,3 +504,104 @@ export function PropertiesPanel({
                 </div>
               )}
 
+              {/* Dimension Controls */}
+              {single.type === 'dimension' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <NumField label="Offset (px)" value={Math.round(single.offset)} onChange={(v) => onUpdateElement(single.id, { offset: v })} />
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Custom label (optional)</label>
+                    <input
+                      type="text"
+                      value={single.label ?? ''}
+                      placeholder="Auto calculated"
+                      onChange={(e) => onUpdateElement(single.id, { label: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Label Controls */}
+              {single.type === 'label' && (
+                <div className="p-3 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] flex flex-col gap-3">
+                  <div>
+                    <label className="block caption-5 text-[#66625A] mb-1">Text</label>
+                    <textarea
+                      rows={2}
+                      value={single.text}
+                      onChange={(e) => onUpdateElement(single.id, { text: e.target.value })}
+                      className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1"
+                    />
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
+                    <NumField label="Font size" value={single.fontSize} min={10} max={36} onChange={(v) => onUpdateElement(single.id, { fontSize: Math.max(10, Math.min(36, v)) })} />
+                    <NumField label="Angle (°)" value={Math.round(single.rotation)} onChange={(v) => onUpdateElement(single.id, { rotation: v })} />
+                  </div>
+                </div>
+              )}
+
+              {/* Layer Assignment & Actions */}
+              <div className="flex flex-col gap-2">
+                <label className="block caption-5 text-[#66625A]">Assigned layer</label>
+                <select
+                  value={single.layerId}
+                  onChange={(e) => onUpdateElement(single.id, { layerId: e.target.value })}
+                  className="w-full px-2.5 py-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] caption-1"
+                >
+                  {layers.map((l) => (
+                    <option key={l.id} value={l.id}>{l.name}</option>
+                  ))}
+                </select>
+
+                <div className="grid grid-cols-2 gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={onDuplicateSelected}
+                    className="py-2 px-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] hover:bg-[#EAE6DC] button-xsm flex items-center justify-center gap-1"
+                  >
+                    <Copy size={14} /> Duplicate
+                  </button>
+                  <button
+                    type="button"
+                    onClick={onDeleteSelected}
+                    className="py-2 px-2 rounded-lg bg-[#F8E5E3] border border-[#D7A39E] text-[#9B2F2F] hover:bg-[#F3D5D2] button-xsm flex items-center justify-center gap-1"
+                  >
+                    <Trash size={14} /> Delete
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function NumField({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min?: number;
+  max?: number;
+  onChange: (val: number) => void;
+}) {
+  return (
+    <div>
+      <label className="block caption-5 text-[#66625A] mb-1">{label}</label>
+      <input
+        type="number"
+        value={value}
+        min={min}
+        max={max}
+        onChange={(e) => onChange(Number(e.target.value) || 0)}
+        className="w-full px-2.5 py-1.5 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1 tabular-nums"
+      />
+    </div>
+  );
+}

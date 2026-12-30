@@ -104,3 +104,109 @@ export function EditorView({
     layers: Layer[];
     elements: FloorPlanElement[];
   } | null>(null);
+
+  // Modals & Responsive Drawers
+  const [showExport, setShowExport] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [showBackups, setShowBackups] = useState(false);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
+  const [mobilePropsOpen, setMobilePropsOpen] = useState(false);
+
+  const svgRef = useRef<SVGSVGElement | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+  const draftKey = `${DRAFT_PREFIX}${project.id}`;
+
+  const activePage = pages.find((p) => p.id === activePageId) ?? pages[0];
+  const pageElements = useMemo(
+    () => elements.filter((el) => el.pageId === activePage.id),
+    [elements, activePage.id]
+  );
+
+  // Check for newer localStorage recovery draft on mount
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        savedAt: string;
+        pages: FloorPlanPage[];
+        layers: Layer[];
+        elements: FloorPlanElement[];
+      };
+      if (
+        !isGuest &&
+        parsed.savedAt &&
+        new Date(parsed.savedAt).getTime() > new Date(project.updatedAt).getTime() + 5000
+      ) {
+        setRecoveryDraft(parsed);
+      }
+    } catch {
+      // ignore corrupt draft
+    }
+  }, [draftKey, isGuest, project.updatedAt]);
+
+  // Write localStorage draft whenever elements/pages/layers change
+  const persistLocalDraft = useCallback(
+    (nextPages: FloorPlanPage[], nextLayers: Layer[], nextElements: FloorPlanElement[]) => {
+      try {
+        localStorage.setItem(
+          draftKey,
+          JSON.stringify({
+            savedAt: new Date().toISOString(),
+            pages: nextPages,
+            layers: nextLayers,
+            elements: nextElements,
+          })
+        );
+      } catch {
+        // storage quota fallback
+      }
+    },
+    [draftKey]
+  );
+
+  const performSave = useCallback(
+    async (
+      nextPages = pages,
+      nextLayers = layers,
+      nextElements = elements,
+      opts?: { createBackup?: boolean; reason?: string; silent?: boolean }
+    ) => {
+      persistLocalDraft(nextPages, nextLayers, nextElements);
+
+      if (isGuest) {
+        setSaveState('saved');
+        if (!opts?.silent) {
+          onNotify('success', 'Saved locally in your browser.');
+        }
+        return;
+      }
+
+      setSaveState('saving');
+      try {
+        const res = await api.saveProjectState(project.id, {
+          name: project.name,
+          unit: preferences.unit,
+          scale: project.scale,
+          gridSpacing: preferences.gridSpacing,
+          defaultWallThickness: preferences.defaultWallThickness,
+          pages: nextPages,
+          layers: nextLayers,
+          elements: nextElements,
+          createBackup: opts?.createBackup,
+          reason: opts?.reason,
+        });
+        setProject(res.project);
+        setSaveState('saved');
+        try {
+          localStorage.removeItem(draftKey);
+        } catch {
+          // ignore
+        }
+        if (!opts?.silent) {
+          onNotify('success', opts?.createBackup ? 'Saved snapshot backup.' : 'Project saved.');
+        }
+      } catch (err) {
+        setSaveState('dirty');
+        if (!opts?.silent) {
+          onNotify('error', err instanceof Error ? err.message : 'Save failed.');

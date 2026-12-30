@@ -408,3 +408,106 @@ export function LandingPage({
         {/* Mandatory Word-by-Word Scroll Tagline Reveal */}
         <TaglineReveal />
 
+        {/* Workflow Section */}
+        <section id="workflow" className="py-20 md:py-24 px-6 md:px-10">
+          <div className="max-w-6xl mx-auto">
+            <RevealBlock>
+              <div className="max-w-[680px] mb-12">
+                <p className="caption-3 text-[#964933] mb-3">Drafting workflow</p>
+                <h2 className="heading-3 text-[#282A29]">
+                  From blank grid to export ready sheet in three steps
+                </h2>
+              </div>
+            </RevealBlock>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              {WORKFLOW_STEPS.map((step, idx) => (
+                <RevealBlock key={step.num} delayMs={idx * 70}>
+                  <div className="p-6 rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] h-full flex flex-col gap-4">
+                    <span className="title-1 text-[#964933] tabular-nums">{step.num}</span>
+                    <div className="h-px w-full bg-[#E2DCD0]" />
+                    <h3 className="title-2 text-[#282A29]">{step.title}</h3>
+                    <p className="body-6 text-[#4D4B46]">{step.detail}</p>
+                  </div>
+                </RevealBlock>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Templates Gallery Section */}
+        <section id="templates" className="py-20 md:py-24 px-6 md:px-10 bg-[#F5F2EB] border-y border-[#D4CEC0]">
+          <div className="max-w-6xl mx-auto">
+            <RevealBlock>
+              <div className="flex flex-wrap items-end justify-between gap-6 mb-12">
+                <div className="max-w-[640px]">
+                  <p className="caption-3 text-[#964933] mb-3">Templates gallery</p>
+                  <h2 className="heading-3 text-[#282A29] mb-3">
+                    Begin with a balanced architectural starting layout
+                  </h2>
+                  <p className="body-3 text-[#4D4B46]">
+                    Open any residential, studio, apartment, office, or commercial plan directly inside the editor and adjust every wall and fixture.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => onTryGuestTemplate(undefined)}
+                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] text-[#282A29] hover:bg-[#EFECE3] transition-colors duration-300 button-sm whitespace-nowrap shrink-0"
+                >
+                  <GridFour size={16} />
+                  <span>Start blank canvas</span>
+                </button>
+              </div>
+            </RevealBlock>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {templates.map((tpl, idx) => (
+                <RevealBlock key={tpl.id} delayMs={Math.min(idx * 50, 250)}>
+                  <article className="h-full rounded-2xl bg-[#FBF9F5] border border-[#D4CEC0] p-2 flex flex-col">
+                    <div className="h-48 rounded-lg overflow-hidden border border-[#E2DCD0]">
+                      <PlanThumbnail elements={tpl.elements} />
+                    </div>
+                    <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+                      <div>
+                        <p className="caption-4 text-[#66625A] mb-1 tabular-nums">
+                          {tpl.category} · {tpl.areaLabel}
+                        </p>
+                        <h3 className="title-2 text-[#282A29] mb-2">{tpl.name}</h3>
+                        <p className="body-6 text-[#4D4B46]">{tpl.description}</p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => onTryGuestTemplate(tpl)}
+                        className="inline-flex items-center justify-center gap-2 w-full px-3 py-2 rounded-lg bg-[#EAE6DC] hover:bg-[#282A29] hover:text-[#FBF9F5] text-[#282A29] transition-colors duration-300 ease-editorial button-sm"
+                      >
+                        <span>Open in editor</span>
+                        <ArrowRight size={15} />
+                      </button>
+                    </div>
+                  </article>
+                </RevealBlock>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* FAQ Section */}
+        <section id="faq" className="py-20 md:py-24 px-6 md:px-10">
+          <div className="max-w-3xl mx-auto">
+            <RevealBlock>
+              <div className="mb-10">
+                <p className="caption-3 text-[#964933] mb-3">Frequently asked questions</p>
+                <h2 className="heading-3 text-[#282A29]">Practical details about PlanCraft</h2>
+              </div>
+            </RevealBlock>
+
+            <div className="flex flex-col gap-3">
+              {FAQS.map((item, idx) => {
+                const isOpen = openFaq === idx;
+                return (
+                  <div
+                    key={item.q}
+                    className="rounded-xl bg-[#FBF9F5] border border-[#D4CEC0] overflow-hidden"
+                  >
+                    <button
+                      type="button"

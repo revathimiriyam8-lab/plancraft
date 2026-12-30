@@ -844,3 +844,108 @@ export function EditorView({
             </div>
           </div>
         )}
+      </div>
+
+      {/* Bottom Sheet Level Bar & Live Coordinates */}
+      <footer className="h-10 px-3 bg-[#FBF9F5] border-t border-[#D4CEC0] flex items-center justify-between gap-3 shrink-0 no-print">
+        <div className="flex items-center gap-1 overflow-x-auto">
+          {pages.map((pg) => {
+            const active = pg.id === activePage.id;
+            return (
+              <div
+                key={pg.id}
+                className={`flex items-center rounded-md px-2 py-1 gap-1.5 caption-4 whitespace-nowrap shrink-0 transition-colors ${
+                  active ? 'bg-[#282A29] text-[#FBF9F5]' : 'text-[#4D4B46] hover:bg-[#EAE6DC]'
+                }`}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setActivePageId(pg.id);
+                    setSelectedIds(new Set());
+                  }}
+                >
+                  {pg.name}
+                </button>
+                {pages.length > 1 && active && (
+                  <button
+                    type="button"
+                    onClick={() => handleDeletePage(pg.id)}
+                    aria-label={`Remove ${pg.name}`}
+                    className="opacity-70 hover:opacity-100"
+                  >
+                    <Trash size={11} />
+                  </button>
+                )}
+              </div>
+            );
+          })}
+          <button
+            type="button"
+            onClick={handleAddPage}
+            title="Add floor level"
+            className="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[#4D4B46] hover:bg-[#EAE6DC] caption-4 shrink-0"
+          >
+            <Plus size={12} />
+            <span className="hidden sm:inline">Add level</span>
+          </button>
+        </div>
+
+        <div className="flex items-center gap-3 caption-5 text-[#66625A] tabular-nums shrink-0">
+          <span className="hidden sm:inline">
+            X {formatShortUnit(cursorCoords.x, preferences.unit)} · Y {formatShortUnit(cursorCoords.y, preferences.unit)}
+          </span>
+          <span>Scale {project.scale}</span>
+        </div>
+      </footer>
+
+      <ExportModal
+        open={showExport}
+        project={project}
+        page={activePage}
+        pages={pages}
+        layers={layers}
+        elements={elements}
+        unit={preferences.unit}
+        svgRef={svgRef}
+        onNotify={onNotify}
+        onClose={() => setShowExport(false)}
+      />
+
+      <SettingsModal
+        open={showSettings}
+        preferences={preferences}
+        scale={project.scale}
+        onChange={handlePrefsPatch}
+        onScaleChange={(s) => {
+          setProject((p) => ({ ...p, scale: s }));
+          setSaveState('dirty');
+        }}
+        onClose={() => setShowSettings(false)}
+      />
+
+      <BackupsModal
+        open={showBackups}
+        projectId={project.id}
+        isGuest={isGuest}
+        onCreateSnapshot={() => performSave(pages, layers, elements, { createBackup: true, reason: 'Manual snapshot' })}
+        onRestore={async (filename) => {
+          try {
+            const res = await api.restoreBackup(project.id, filename);
+            setProject(res.project);
+            setPages(res.pages);
+            setLayers(res.layers);
+            setElements(res.elements);
+            setActivePageId(res.pages[0]?.id ?? activePageId);
+            setSelectedIds(new Set());
+            setSaveState('saved');
+            onNotify('success', 'Restored selected snapshot.');
+          } catch (err) {
+            onNotify('error', err instanceof Error ? err.message : 'Restore failed.');
+          }
+        }}
+        onClose={() => setShowBackups(false)}
+      />
+    </div>
+  );
+}

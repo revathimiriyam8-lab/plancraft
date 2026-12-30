@@ -69,3 +69,73 @@ export function BackupsModal({
             type="button"
             onClick={onClose}
             aria-label="Close backups"
+            className="p-1.5 rounded-lg hover:bg-[#EAE6DC]"
+          >
+            <X size={16} />
+          </button>
+        </div>
+
+        {isGuest ? (
+          <div className="p-6 rounded-xl bg-[#F5F2EB] border border-[#E2DCD0] text-center body-6 text-[#4D4B46]">
+            Sign in to an account to save rolling server snapshots in local JSON storage. Guest plans auto save inside your browser.
+          </div>
+        ) : (
+          <>
+            <div className="flex justify-end">
+              <button
+                type="button"
+                disabled={working}
+                onClick={async () => {
+                  setWorking(true);
+                  await onCreateSnapshot();
+                  await load();
+                  setWorking(false);
+                }}
+                className="px-3 py-1.5 rounded-lg bg-[#282A29] text-[#FBF9F5] button-xsm hover:bg-[#1B1C1B]"
+              >
+                {working ? 'Saving...' : 'Create snapshot now'}
+              </button>
+            </div>
+
+            <div className="overflow-y-auto studio-scroll flex flex-col gap-2 max-h-72">
+              {loading ? (
+                <div className="h-16 rounded-lg skeleton-block" />
+              ) : backups.length === 0 ? (
+                <div className="p-6 rounded-xl bg-[#F5F2EB] border border-[#E2DCD0] text-center body-6 text-[#66625A]">
+                  No snapshots saved yet. Click Save with backup or create a snapshot above.
+                </div>
+              ) : (
+                backups.map((b) => (
+                  <div
+                    key={b.filename}
+                    className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-[#F5F2EB] border border-[#E2DCD0]"
+                  >
+                    <div>
+                      <p className="body-4 text-[#282A29]">{b.reason}</p>
+                      <p className="caption-5 text-[#66625A] tabular-nums">
+                        {new Date(b.createdAt).toLocaleString()} · {b.elementCount} elements
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={working}
+                      onClick={async () => {
+                        setWorking(true);
+                        await onRestore(b.filename);
+                        setWorking(false);
+                        onClose();
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] hover:bg-[#EAE6DC] button-xsm"
+                    >
+                      Restore
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -632,3 +632,109 @@ export function EditorView({
             type="button"
             onClick={() => setShowExport(true)}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#9E4F38] hover:bg-[#87412D] text-[#FBF9F5] button-xsm"
+          >
+            <Export size={15} />
+            <span className="hidden sm:inline">Export</span>
+          </button>
+        </div>
+      </header>
+
+      {/* Recovery Banner */}
+      {recoveryDraft && (
+        <div className="px-4 py-2 bg-[#F4E6E0] border-b border-[#E2B3A4] flex flex-wrap items-center justify-between gap-2 no-print">
+          <p className="caption-2 text-[#4F251A]">
+            A newer local recovery draft from {new Date(recoveryDraft.savedAt).toLocaleTimeString()} was found.
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setPages(recoveryDraft.pages);
+                setLayers(recoveryDraft.layers);
+                setElements(recoveryDraft.elements);
+                setRecoveryDraft(null);
+                setSaveState('dirty');
+                onNotify('info', 'Recovered unsaved draft.');
+              }}
+              className="px-3 py-1 rounded-md bg-[#9E4F38] text-[#FBF9F5] caption-3"
+            >
+              Restore draft
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                try {
+                  localStorage.removeItem(draftKey);
+                } catch {
+                  // ignore
+                }
+                setRecoveryDraft(null);
+              }}
+              className="px-2.5 py-1 rounded-md bg-[#FBF9F5] border border-[#D4CEC0] caption-3"
+            >
+              Dismiss
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Main Three-Pane Studio */}
+      <div className="flex-1 min-h-0 flex relative overflow-hidden">
+        {/* Desktop Left Panel */}
+        <aside className="hidden md:block w-60 lg:w-64 border-r border-[#D4CEC0] shrink-0 no-print">
+          <ToolLibraryPanel
+            tool={tool}
+            onToolChange={setTool}
+            doorStyle={doorStyle}
+            onDoorStyleChange={setDoorStyle}
+            windowStyle={windowStyle}
+            onWindowStyleChange={setWindowStyle}
+            wallThickness={wallThickness}
+            onWallThicknessChange={setWallThickness}
+            roomAutoWalls={roomAutoWalls}
+            onRoomAutoWallsChange={setRoomAutoWalls}
+            onInsertFurniture={handleInsertFurniture}
+          />
+        </aside>
+
+        {/* Central Canvas Viewport */}
+        <main className="flex-1 min-w-0 relative">
+          <EditorCanvas
+            projectId={project.id}
+            page={activePage}
+            layers={layers}
+            elements={pageElements}
+            selectedIds={selectedIds}
+            tool={tool}
+            doorStyle={doorStyle}
+            windowStyle={windowStyle}
+            wallThickness={wallThickness}
+            roomAutoWalls={roomAutoWalls}
+            preferences={preferences}
+            zoom={zoom}
+            pan={pan}
+            svgRef={svgRef}
+            onZoomChange={setZoom}
+            onPanChange={setPan}
+            onSelectionChange={setSelectedIds}
+            onCommitElements={(next) => commitElements(next, true)}
+            onCursorMove={setCursorCoords}
+            onToolReset={() => setTool('select')}
+          />
+
+          {/* Mobile Drawer Trigger Buttons */}
+          <div className="md:hidden fixed bottom-14 left-3 right-3 z-30 flex items-center justify-between gap-2 pointer-events-none no-print">
+            <button
+              type="button"
+              onClick={() => setMobileToolsOpen(true)}
+              className="pointer-events-auto inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-[#282A29] text-[#FBF9F5] button-xsm shadow-sm"
+            >
+              <Toolbox size={16} />
+              <span>Tools</span>
+            </button>
+            <div className="pointer-events-auto flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleUndo}
+                disabled={past.length === 0}
+                aria-label="Undo"

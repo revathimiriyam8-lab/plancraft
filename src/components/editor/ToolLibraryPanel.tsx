@@ -259,3 +259,89 @@ export function ToolLibraryPanel({
                   <span className="caption-5 text-[#282A29] truncate w-full text-center">
                     {item.name}
                   </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="p-3 rounded-xl bg-[#EAE6DC] border border-[#D4CEC0]">
+            <p className="caption-3 text-[#282A29] mb-1">Keyboard shortcuts</p>
+            <div className="flex flex-col gap-1 caption-5 text-[#4D4B46] tabular-nums">
+              <div className="flex justify-between"><span>Undo / Redo</span><span>Ctrl+Z / Y</span></div>
+              <div className="flex justify-between"><span>Duplicate</span><span>Ctrl+D</span></div>
+              <div className="flex justify-between"><span>Group / Ungroup</span><span>Ctrl+G</span></div>
+              <div className="flex justify-between"><span>Delete selected</span><span>Del</span></div>
+              <div className="flex justify-between"><span>Pan canvas</span><span>Space + drag</span></div>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex flex-col overflow-hidden">
+          <div className="p-3 flex flex-col gap-2 border-b border-[#E2DCD0]">
+            <div className="relative">
+              <MagnifyingGlass size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[#66625A]" />
+              <input
+                type="search"
+                value={furnSearch}
+                onChange={(e) => setFurnSearch(e.target.value)}
+                placeholder="Search furniture..."
+                className="w-full pl-8 pr-2.5 py-1.5 rounded-lg bg-[#FBF9F5] border border-[#D4CEC0] caption-2"
+              />
+            </div>
+            <div className="flex gap-1 overflow-x-auto pb-0.5">
+              {FURNITURE_CATEGORIES.map((cat) => (
+                <button
+                  key={cat.id}
+                  type="button"
+                  onClick={() => setFurnCat(cat.id)}
+                  className={`px-2 py-1 rounded-md caption-5 whitespace-nowrap shrink-0 transition-colors ${
+                    furnCat === cat.id
+                      ? 'bg-[#282A29] text-[#FBF9F5]'
+                      : 'bg-[#E4DFD3] text-[#4D4B46] hover:text-[#282A29]'
+                  }`}
+                >
+                  {cat.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="flex-1 overflow-y-auto studio-scroll p-3">
+            {filteredFurniture.length === 0 ? (
+              <p className="caption-2 text-[#66625A] text-center py-8">
+                No matching items found.
+              </p>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                {filteredFurniture.map((item) => (
+                  <button
+                    key={item.kind}
+                    type="button"
+                    draggable
+                    onDragStart={(e) => {
+                      e.dataTransfer.setData('application/plancraft-furniture', item.kind);
+                    }}
+                    onClick={() => onInsertFurniture(item)}
+                    className="p-2.5 rounded-xl bg-[#FBF9F5] border border-[#DDD7C9] hover:border-[#9E4F38] active:scale-[0.98] transition-all flex flex-col items-center gap-1.5"
+                    title={`Click or drag to place ${item.name}`}
+                  >
+                    <svg
+                      viewBox={`-12 -12 ${item.width + 24} ${item.height + 24}`}
+                      className="w-full h-11"
+                      aria-hidden="true"
+                    >
+                      {renderFurnitureSymbol(item)}
+                    </svg>
+                    <span className="caption-5 text-[#282A29] truncate w-full text-center">
+                      {item.name}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

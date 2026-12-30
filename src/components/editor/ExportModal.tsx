@@ -186,3 +186,97 @@ export function ExportModal({
                 onChange={(e) => setIncludeGrid(e.target.checked)}
                 className="accent-[#9E4F38] w-4 h-4"
               />
+              <span>Show drafting grid</span>
+            </label>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="caption-4 text-[#66625A]">PNG scale</span>
+            <select
+              value={pngScale}
+              onChange={(e) => setPngScale(Number(e.target.value))}
+              className="px-2.5 py-1 rounded-md bg-[#F5F2EB] border border-[#D4CEC0] caption-1 tabular-nums"
+            >
+              <option value={1}>1x</option>
+              <option value={2}>2x</option>
+              <option value={3}>3x</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Export Actions */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => runExport('svg')}
+            className="flex flex-col items-start gap-2 p-4 rounded-xl bg-[#F5F2EB] border border-[#D4CEC0] hover:border-[#282A29] transition-colors text-left"
+          >
+            <FileCode size={22} className="text-[#282A29]" />
+            <div>
+              <p className="body-4 text-[#282A29]">{busy === 'svg' ? 'Exporting...' : 'Vector SVG'}</p>
+              <p className="caption-5 text-[#66625A]">Editable CAD geometry</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => runExport('png')}
+            className="flex flex-col items-start gap-2 p-4 rounded-xl bg-[#F5F2EB] border border-[#D4CEC0] hover:border-[#282A29] transition-colors text-left"
+          >
+            <FileImage size={22} className="text-[#282A29]" />
+            <div>
+              <p className="body-4 text-[#282A29]">{busy === 'png' ? 'Rendering...' : 'PNG image'}</p>
+              <p className="caption-5 text-[#66625A]">High resolution sheet</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => runExport('pdf')}
+            className="flex flex-col items-start gap-2 p-4 rounded-xl bg-[#282A29] border border-[#282A29] hover:bg-[#1B1C1B] text-[#FBF9F5] transition-colors text-left"
+          >
+            <FilePdf size={22} className="text-[#B9664D]" />
+            <div>
+              <p className="body-4 text-[#FBF9F5]">{busy === 'pdf' ? 'Generating...' : 'PDF document'}</p>
+              <p className="caption-5 text-[#DDD7C9]">Printable landscape sheet</p>
+            </div>
+          </button>
+
+          <button
+            type="button"
+            disabled={busy !== null}
+            onClick={() => runExport('json')}
+            className="flex flex-col items-start gap-2 p-4 rounded-xl bg-[#F5F2EB] border border-[#D4CEC0] hover:border-[#282A29] transition-colors text-left"
+          >
+            <FileText size={22} className="text-[#282A29]" />
+            <div>
+              <p className="body-4 text-[#282A29]">Project JSON</p>
+              <p className="caption-5 text-[#66625A]">Re-importable backup</p>
+            </div>
+          </button>
+        </div>
+
+        <div className="flex items-center justify-between pt-2 border-t border-[#E2DCD0]">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-2 caption-1 text-[#4D4B46] hover:text-[#282A29]"
+          >
+            <Printer size={16} />
+            <span>Print current view</span>
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 rounded-lg bg-[#EAE6DC] text-[#282A29] button-sm"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

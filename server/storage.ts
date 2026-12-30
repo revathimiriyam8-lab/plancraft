@@ -207,3 +207,72 @@ export function getDefaultPreferences(userId: string): EditorPreferences {
     showGrid: true,
     showRulers: true,
     showDimensions: true,
+    showAreaLabels: true,
+    autosaveSeconds: 10,
+    gridStyle: 'lines',
+  };
+}
+
+export function sanitizeId(input: string): string {
+  return input.replace(/[^a-zA-Z0-9_-]/g, '');
+}
+
+export function createProjectBackup(
+  projectId: string,
+  reason: string,
+  snapshot: {
+    project: ProjectSummary;
+    pages: FloorPlanPage[];
+    layers: Layer[];
+    elements: FloorPlanElement[];
+  }
+): BackupEntry {
+  ensureDir(BACKUPS_DIR);
+  const safeId = sanitizeId(projectId);
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  const filename = `${safeId}_${stamp}.json`;
+  const target = path.resolve(BACKUPS_DIR, filename);
+  if (!target.startsWith(BACKUPS_DIR + path.sep)) {
+    throw new Error('Invalid backup target path.');
+  }
+
+  const payload = {
+    projectId: safeId,
+    createdAt: new Date().toISOString(),
+    reason,
+    elementCount: snapshot.elements.length,
+    snapshot,
+  };
+  atomicWriteSync(target, payload);
+
+  // Retain at most 12 recent backups per project
+  const files = fs
+    .readdirSync(BACKUPS_DIR)
+    .filter((f) => f.startsWith(`${safeId}_`) && f.endsWith('.json'))
+    .sort()
+    .reverse();
+
+  for (const old of files.slice(12)) {
+    const oldPath = path.resolve(BACKUPS_DIR, old);
+    if (oldPath.startsWith(BACKUPS_DIR + path.sep)) {
+      fs.unlinkSync(oldPath);
+    }
+  }
+
+  return {
+    filename,
+    projectId: safeId,
+    createdAt: payload.createdAt,
+    elementCount: payload.elementCount,
+    reason,
+  };
+}
+
+export function listProjectBackups(projectId: string): BackupEntry[] {
+  ensureDir(BACKUPS_DIR);
+  const safeId = sanitizeId(projectId);
+  const files = fs
+    .readdirSync(BACKUPS_DIR)
+    .filter((f) => f.startsWith(`${safeId}_`) && f.endsWith('.json'))
+    .sort()
+    .reverse();

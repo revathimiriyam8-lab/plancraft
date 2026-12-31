@@ -1,20 +1,102 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# PlanCraft — Architectural Floor Plan Designer
 
-# Run and deploy your AI Studio app
+PlanCraft is a browser-based architectural design studio for creating, editing, and organizing floor plans. It provides an interactive workspace where users can design rooms, arrange furniture, add architectural elements, and visualize building layouts.
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/87fd1f73-0b38-4109-998e-842687973aae
+- Interactive floor plan editor
+- Create and edit rooms, walls, doors, and windows
+- Add and arrange furniture components
+- Room dimensions and measurement tools
+- Grid-based alignment and snapping
+- Multiple design layers
+- Undo and redo functionality
+- Ready-made floor plan templates
+- Project library and design management
+- Export and save floor plan designs
+- Responsive design workspace
 
-## Run Locally
+## Technology Stack
 
-**Prerequisites:**  Node.js
+- Python
+- Flask
+- Flask Blueprints
+- HTML5
+- CSS3
+- JavaScript
+- Bootstrap 5
+- SVG / Canvas
+- JSON file-based storage
 
+## Project Structure
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+```text
+PlanCraft/
+├── app.py
+├── config.py
+├── requirements.txt
+├── data/
+├── blueprints/
+│   ├── auth/
+│   ├── dashboard/
+│   ├── projects/
+│   └── editor/
+├── templates/
+├── static/
+│   ├── css/
+│   ├── js/
+│   └── assets/
+└── README.md
+```
+
+## Installation
+
+1. Clone the repository:
+
+```bash
+git clone YOUR_REPOSITORY_URL
+```
+
+2. Navigate into the project:
+
+```bash
+cd PlanCraft
+```
+
+3. Create a virtual environment:
+
+```bash
+python -m venv venv
+```
+
+4. Activate it on Windows:
+
+```bash
+venv\Scripts\activate
+```
+
+5. Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+6. Start the application:
+
+```bash
+python app.py
+```
+
+Open `http://127.0.0.1:5000/` in your browser.
+
+## Storage
+
+PlanCraft uses local JSON files for application data and browser storage where appropriate. No database or external API key is required.
+
+## Design Direction
+
+Warm architectural aesthetics with stone backgrounds, graphite typography, terracotta accents, and sage details.
+
+## Project Goal
+
+To provide an accessible architectural planning environment where users can create and manage floor plan concepts directly from their browser.
